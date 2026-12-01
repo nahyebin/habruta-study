@@ -1,0 +1,5 @@
+# 실행: python 01_python/05_json_and_exceptions.py
+
+{"id": 1, "text": "실습이 도움이 됐어요"}
+75
+응답을 JSON으로 읽을 수 없습니다.

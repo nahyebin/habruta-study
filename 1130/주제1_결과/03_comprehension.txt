@@ -1,0 +1,4 @@
+# 실행: python 01_python/03_comprehension.py
+
+['ORANGE', 'APPLE', 'BANANA']
+['ORANGE', 'APPLE', 'BANANA']

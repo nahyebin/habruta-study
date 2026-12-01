@@ -1,0 +1,12 @@
+# 수업 코드에 없는 추가 확인 (헷갈리기 쉬운 부분)
+
+1) KeyError: KeyError('email')
+2) ensure_ascii 기본값: {"id": 1, "text": "\uc2e4\uc2b5\uc774 \ub3c4\uc6c0\uc774 \ub410\uc5b4\uc694"}
+2) ensure_ascii=False: {"id": 1, "text": "실습이 도움이 됐어요"}
+3) loads 결과: {'id': 1, 'score': 75, 'ok': True, 'memo': None} <class 'dict'>
+3) dumps 결과 타입: <class 'str'>
+4) JSONDecodeError는 ValueError의 일종? True
+5) 타입 힌트는 강제 안 함: 안녕 123
+6) txt[-5:] = world / txt[0:5] = hello
+7) 감동 1 vs 감동 5: 내적 5 / 코사인 1.0
+8) 반대 방향 예시 코사인: -0.7071067811865475
