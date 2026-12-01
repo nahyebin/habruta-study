@@ -1,0 +1,13 @@
+# 실행: python 02_prompt-engineering/04_structured_json_output.py --local
+
+
+[JSON 객체 요청]
+아래의 수강평을 분석해 JSON 객체만 출력하세요. 최상위 키는 "items"입니다.
+각 항목은 id, sentiment, score, key_reason을 포함하세요.
+id는 원본과 동일하게, sentiment는 positive/negative/mixed중 하나,
+score는 0~100 정수, key_reason은 한 문장으로 작성하세요.
+수강평 : [{"id": 1, "text": "진도가 조금 빠르지만 실습으로 이해하고 있습니다."}, {"id": 2, "text": "API 키 설정에서 막혀 수업을 거의 못 따라갔습니다."}, {"id": 3, "text": "예제를 더 연습하고 싶습니다."}]
+[로컬 확인] 전송하지 않았습니다.
+1: mixed / 75점
+2: negative / 35점
+3: mixed / 65점

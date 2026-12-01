@@ -1,0 +1,72 @@
+# 수업 코드에 없는 추가 실험 (수업 코드는 수정하지 않고, 함수만 불러와서 실험)
+
+========== A. 04번 검증 함수에 이상한 답 넣어 보기 (API 호출 없음)
+[정상] 통과
+[sentiment 대문자 Positive] 실패: sentiment가 허용된 값이 아닙니다.
+[score 문자열 "75"] 실패: score는 0~100 정수여야 합니다.
+[score 150] 실패: score는 0~100 정수여야 합니다.
+[id가 True] 실패: id는 정수여야 합니다.
+[키 하나 더 (confidence)] 실패: 항목의 필드가 맞지 않습니다.
+[key_reason 공백만] 실패: key_reason은 비어 있지 않은 문자열이어야 합니다.
+[3번 항목 빠짐] 실패: 원본 id에 대응하는 항목이 하나씩 필요합니다.
+[id 중복 [1,1,3]] 실패: 원본 id에 대응하는 항목이 하나씩 필요합니다.
+[코드블록으로 감싼 답] 실패: JSONDecodeError
+
+========== B. 프롬프트에 'JSON' 단어 없이 json_object 모드
+BadRequestError - Error code: 400 - 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'.
+
+========== C. response_format 없이 같은 프롬프트 3번 (gpt-4o-mini, temp 1)
+[1] 앞 20글자: '```json\n{\n  "items":' -> 검증 실패 (JSONDecodeError)
+[2] 앞 20글자: '```json\n{\n  "items":' -> 검증 실패 (JSONDecodeError)
+[3] 앞 20글자: '```json\n{\n  "items":' -> 검증 실패 (JSONDecodeError)
+
+========== D. 도구가 필요 없는 질문: '안녕? 오늘 기분 어때?'
+finish_reason: stop / tool_calls: None / content: 안녕하세요! 저는 항상 기분이 좋아요. 오늘은 어떻게 도와드릴까요?
+
+========== E. 도구를 두 번 써야 하는 질문: 'list랑 dict 차이 설명해줘'
+finish_reason: stop / content: list와 dict(사전)는 파이썬에서 많이 사용하는 두 가지 자료구조입니다. 각각의 차이를 간단히 설명드릴게요.
+
+1. 리스트(list):
+- 순서가 있는 데이터의 집합입니다.
+- 인덱스를 사용해서 접근하며, 인덱스는 0부터 시작합니다.
+- 중복된 값을 가질 수 있습니다.
+- 예: [1, 2, 3, 4, 5]
+
+2. 딕셔너리(dict):
+- 키(key)와 값(value)의 쌍으로 이루어진 데이터 집합입니다.
+- 순서가 없으며, 키를 이용해서 값을 찾습니다.
+- 키는 고유해야 하며, 중복될 수 없습니다.
+- 예: {'apple': 3, 'banana': 5, 'orange': 2}
+
+정리하자면, 리스트는 순서가 있는 데이터 목록이고, 딕셔너리는 키와 값의 쌍으로 구성된 데이터 집합입니다. 필요에 따라 적절히 사용하면 됩니다. 더 궁금한 점 있으면 알려주세요!
+-> 도구를 안 쓰고 모델이 스스로 답함 (tool_calls 없음). 그래서 아래 E2, E3로 다시 실험
+
+========== E2. 같은 질문 + tool_choice='required' (도구를 반드시 쓰게)
+finish_reason: tool_calls / content: None
+  요청: search_lesson {"keyword":"list"} id: call_K5tYWwLojAI4QPtsXAeydEZo
+
+========== E3. 질문을 바꿔서: '수업 자료에서 list와 dict를 각각 찾아서 비교해줘'
+finish_reason: tool_calls / content: None
+  요청: search_lesson {"keyword": "list"} id: call_6sN2A1cnAHHmwVZIdjJcJU5o
+  요청: search_lesson {"keyword": "dict"} id: call_RVSnZ69VlUzhPigO7b5jdMRx
+
+tool_calls[0] 원본 모양(model_dump):
+{
+  "id": "call_6sN2A1cnAHHmwVZIdjJcJU5o",
+  "function": {
+    "arguments": "{\"keyword\": \"list\"}",
+    "name": "search_lesson"
+  },
+  "type": "function"
+}
+
+========== F. 2차 호출 실험 (질문: 수업 자료에서 list와 dict를 각각 찾아서 비교해줘, 도구 요청 2개)
+[정상: assistant 요청 + tool 결과 전부] 성공: 수업 자료에 따르면,
+
+- list는 여러 값을 순서대로 담는 자료형이며, 값을 추가하거나 제거할 수 있습니다.
+- dict는 키와 값을 쌍으로 저장하는 자료형이며, 키를 이용해 값을 찾습니다.
+
+정리하면, list는 순서가 있는 값의 모음이고, dict는 키-값 쌍으...
+[assistant 도구 요청 기록을 빼먹음] BadRequestError: Error code: 400 - Invalid parameter: messages with role 'tool' must be a response to a preceeding message with 'tool_calls'.
+[tool_call_id를 엉뚱한 값으로] BadRequestError: Error code: 400 - Invalid parameter: 'tool_call_id' of 'call_wrong' not found in 'tool_calls' of previous message.
+[결과를 하나만 돌려줌] BadRequestError: Error code: 400 - An assistant message with 'tool_calls' must be followed by tool messages responding to each 'tool_call_id'. The following tool_call_ids did not have response messages: call_RVSnZ69VlUzhPigO7b5jdMRx

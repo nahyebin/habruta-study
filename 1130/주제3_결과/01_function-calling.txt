@@ -1,0 +1,19 @@
+# 실행: python 03_tool-plugins/01_function-calling.py
+
+사용자: list 설명
+로컬 규칙이 선택한 도구: {'tool_name': 'search_lesson', 'arguments': {'keyword': 'list'}}
+tool 실행결과: {'found': True, 'title': 'list', 'content': 'Python 리스트는 여러 값을 순서대로 담으며, 값을 추가하거나 제거할 수 있습니다.'}
+최종 답변:
+list 관련 내용입니다.
+Python 리스트는 여러 값을 순서대로 담으며, 값을 추가하거나 제거할 수 있습니다.
+사용자: json 퀴즈
+로컬 규칙이 선택한 도구: {'tool_name': 'make_quiz', 'arguments': {'topic': 'json'}}
+tool 실행결과: {'topic': 'json', 'question': 'json을 초보자에게 한 문장으로 설명해보세요.', 'answer_hint': '정의 + 쉬운 예시를 포함하면 좋습니다.'}
+최종 답변:
+퀴즈: json을 초보자에게 한 문장으로 설명해보세요.
+힌트 : 정의 + 쉬운 예시를 포함하면 좋습니다.
+사용자: 없는내용 찾아
+로컬 규칙이 선택한 도구: {'tool_name': 'search_lesson', 'arguments': {'keyword': '없는내용'}}
+tool 실행결과: {'found': False, 'title': None, 'content': '관련 수업 내용을 찾지 못했습니다.'}
+최종 답변:
+관련 수업 내용을 찾지 못했습니다.
