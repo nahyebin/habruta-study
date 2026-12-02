@@ -1,0 +1,81 @@
+# 수업 코드에 없는 추가 실험 (수업 코드는 수정하지 않고, 클래스와 함수만 불러와서 실험)
+
+========== A. PromptTemplate: 빈칸 확인, 빈칸을 안 채우면?
+input_variables: ['audience', 'topic']
+topic 안 채움 -> KeyError - "Input to PromptTemplate is missing variables {'topic'}.  Expected: ['audience', 'topic'] Received: ['audience']\nNote: 
+partial 전 빈칸: ['format_instructions', 'sentence'] / partial 후 빈칸: ['sentence']
+ChatPromptTemplate.invoke 결과 타입: ChatPromptValue / to_messages: ['SystemMessage', 'HumanMessage']
+같은 값 to_string(): 'System: 규칙\nHuman: 안녕'
+
+========== B. get_format_instructions() 실제 내용 (SentimentAnalysis)
+The output should be formatted as a JSON instance that conforms to the JSON schema below.
+
+As an example, for the schema {"properties": {"foo": {"title": "Foo", "description": "a list of strings", "type": "array", "items": {"type": "string"}}}, "required": ["foo"]}
+the object {"foo": ["bar", "baz"]} is a well-formatted instance of the schema. The object {"properties": {"foo": ["bar", "baz"]}} is not well-formatted.
+
+Here is the output schema:
+```
+{"additionalProperties": false, "properties": {"label": {"description": "허용된 감정 분류", "enum": ["긍정", "부정", "중립"], "title": "Label", "type": "string"}, "reason": {"description": "판단 근거", "minLength": 1, "title": "Reason", "type": "string"}}, "required": ["label", "reason"]}
+```
+
+========== C. PydanticOutputParser에 이상한 답 넣기 (API 호출 없음)
+[정상] 통과 -> SentimentAnalysis(label='중립')
+[label이 '보통'] 실패: Failed to parse SentimentAnalysis from completion {"label": "보통", "reason": "r"}. Got: 1 validation error for SentimentAnalysis label   Input should b
+[reason 빈 문자열] 실패: Failed to parse SentimentAnalysis from completion {"label": "중립", "reason": ""}. Got: 1 validation error for SentimentAnalysis reason   String should 
+[필드 하나 더(score)] 실패: Failed to parse SentimentAnalysis from completion {"label": "중립", "reason": "r", "score": 50}. Got: 1 validation error for SentimentAnalysis score   E
+[reason 빠짐] 실패: Failed to parse SentimentAnalysis from completion {"label": "중립"}. Got: 1 validation error for SentimentAnalysis reason   Field required [type=missing
+[JSON 깨짐] 통과 -> SentimentAnalysis(label='중립')
+[```json 코드블록으로 감쌈] 통과 -> SentimentAnalysis(label='중립')
+[앞에 설명 문장] 실패: Invalid json output: 분석 결과입니다: {"label":"중립", "reason":"r"} For troubleshooting, visit: https://docs.langchain.com/oss/python/langchain/errors/OUTPUT_
+JsonOutputParser로 'label이 보통' -> {'label': '보통', 'reason': 'r'} (검사 안 하고 dict로 통과)
+
+========== D. Quiz model_validator에 이상한 퀴즈 넣기
+[정상] 통과
+[보기 3개] 실패: Failed to parse Quiz from completion {"question": "Python 딕셔너리에 저장된 값을 찾을 때 사용하는 것은 무엇인가요?", "choices": ["키", 
+[보기 중복] 실패: Value error, 보기는 서로 달라야 합니다. [type=value_error, input_value=
+[공백만 있는 보기] 실패: Value error, 보기는 비어 있을 수 없습니다. [type=value_error, input_valu
+[정답을 '1번'으로] 실패: Value error, 정답은 보기 중 하나여야 합니다. [type=value_error, input_val
+[정답 앞뒤 공백 ' 키'] 실패: Value error, 정답은 보기 중 하나여야 합니다. [type=value_error, input_val
+
+========== E. 체인 중간 결과 들여다보기 (API 1번 호출)
+① prompt 결과: ChatPromptValue
+② model 결과: AIMessage / content: LCEL은 'Low Carbon Energy Lab'의 약자로, 저탄소 에너지 연구소를 의미합니다. / 다른 정보 예: token_usage = 49
+③ parser 결과: TextAccessor / LCEL은 'Low Carbon Energy Lab'의 약자로, 저탄소 에너지 연구소를 의미합니다.
+chain 타입: RunnableSequence
+
+========== F. Text Splitter: chunk_size와 overlap 바꿔 보기
+원문 글자 수: 576 / 줄 수: 16
+chunk_size=1000, overlap=0 -> 1개, 가장 짧은 조각: '[RAG 과정 안내]\nRAG는 Retrieval-Augmented Generation의 약자다.\nRAG 시스템은 질문과 관련된 문서를 먼저 검색하고 검색 결과를 LLM의 Context로 전달한다.\n이 방식은 사내 규정처럼 모델이 미리 학습하지 않은 정보로 답할 때 유용하다.\n\nDocument Loader는 PDF, TXT, 웹 페이지 같은 원본에서 텍스트와 metadata를 읽는다.\nmetadata에는 파일명, 페이지 번호, 작성일 같은 출처 정보를 저장할 수 있다.\n출처 정보가 있으면 사용자가 답변의 근거를 다시 확인할 수 있다.\n\nText Splitter는 긴 문서를 검색하기 좋은 작은 chunk로 나눈다.\nchunk가 지나치게 크면 불필요한 내용이 함께 검색되고 지나치게 작으면 문맥이 끊어진다.\nchunk overlap은 앞 chunk의 일부를 다음 chunk에 겹쳐 문맥 손실을 줄인다.\n\nEmbedding은 텍스트의 의미를 숫자 벡터로 표현한다.\nVectorStore는 문서 벡터를 저장하고 질문 벡터와 가까운 문서를 찾는다.\nRetriever는 검색 개수 top_k 같은 규칙을 적용해 관련 문서를 반환한다.'
+chunk_size=120, overlap=0 -> 8개, 가장 짧은 조각: '출처 정보가 있으면 사용자가 답변의 근거를 다시 확인할 수 있다.'
+chunk_size=120, overlap=50 -> 8개, 가장 짧은 조각: '이 방식은 사내 규정처럼 모델이 미리 학습하지 않은 정보로 답할 때 유용하다.'
+chunk_size=60, overlap=0 -> 13개, 가장 짧은 조각: '읽는다.'
+chunk_size=30, overlap=0 -> 26개, 가장 짧은 조각: '읽는다.'
+
+
+StrOutputParser 결과: TextAccessor / str의 일종인가? True / r == '안녕': True
+
+========== F2. overlap이 눈에 보이는 예 (단어에 번호)
+원문: 단어01 단어02 단어03 단어04 단어05 단어06 단어07 단어08 단어09 단어10 단어11 단어12 단어13 단어14 단어15 단어16 단어17 단어18 단어19 단어20 단어21 단어22 단어23 단어24
+
+chunk_size=30, overlap=0 -> 4개
+   단어01 단어02 단어03 단어04 단어05 단어06
+   단어07 단어08 단어09 단어10 단어11 단어12
+   단어13 단어14 단어15 단어16 단어17 단어18
+   단어19 단어20 단어21 단어22 단어23 단어24
+
+chunk_size=30, overlap=15 -> 7개
+   단어01 단어02 단어03 단어04 단어05 단어06
+   단어04 단어05 단어06 단어07 단어08 단어09
+   단어07 단어08 단어09 단어10 단어11 단어12
+   단어10 단어11 단어12 단어13 단어14 단어15
+   단어13 단어14 단어15 단어16 단어17 단어18
+   단어16 단어17 단어18 단어19 단어20 단어21
+   단어19 단어20 단어21 단어22 단어23 단어24
+
+========== F3. 기본값과 규칙
+기본 chunk_size: 4000 / 기본 chunk_overlap: 200 / 기본 구분자 순서: ['\n\n', '\n', ' ', '']
+chunk_size=60만 주면 -> Got a larger chunk overlap (200) than chunk size (60), should be smaller.
+조각 6번의 metadata: {'source': 'course_guide.txt', 'page': 1} / 조각 6번 내용: 'metadata에는 파일명, 페이지 번호, 작성일 같은 출처 정보를 저장할 수 있다.'
+
+========== G. TextLoader로 읽으면 metadata는?
+load() 결과 타입: list / 개수: 1 / metadata: {'source': 'D:/lecture/12_ai-agent/05_langchain_rag/data/center_policy.txt'}

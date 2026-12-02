@@ -1,0 +1,6 @@
+# 실행: python 04_langchain/01_prompt_template.py
+
+문자열 템플릿 :  Java를 배운 Python 입문자에게 LLM에 대해 쉽게 설명하세요.
+[system] 초보자에게 쉬운 말로 설명하세요
+[human] 질문: LangChain에서 프롬프트템플릿을 만드려면 어떻게 하나요?
+답변 형식:한 줄 정의와 짧은 예시

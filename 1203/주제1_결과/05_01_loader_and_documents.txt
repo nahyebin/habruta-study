@@ -1,0 +1,15 @@
+# 실행: python 05_langchain_rag/01_loader_and_documents.py
+
+타입: Document
+출처: center_policy.txt
+본문 앞부분: [새싹 AI 학습센터 운영 정책]
+수강 취소는 수업 시작 24시간 전까지 신청해야 전액 환불된다.
+수업 시작 24시간 이내에 취소하면 결제 금액의 50퍼센트가 환불된다.
+수업이 시
+
+타입: Document
+출처: course_guide.txt
+본문 앞부분: [RAG 과정 안내]
+RAG는 Retrieval-Augmented Generation의 약자다.
+RAG 시스템은 질문과 관련된 문서를 먼저 검색하고 검색 결과를 LLM의 Conte
+
