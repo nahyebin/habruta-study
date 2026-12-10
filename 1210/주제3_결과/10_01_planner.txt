@@ -1,0 +1,27 @@
+# 실행: 10_Workflow/01_Planner.ipynb (코드 셀 순서대로)
+# (노트북 코드 셀을 실제 Jupyter 커널(pystudy_env)에서 차례로 실행한 출력입니다. 노트북 파일 자체는 수정하지 않았어요. GPT 호출 결과는 실행할 때마다 달라질 수 있어요.)
+
+----- [코드 셀 1]
+----- [코드 셀 2]
+- requirements: 인원, 날씨, 아이 동반, 예산 조건 확인
+- weather: 날씨를 실내외 장소 선택 정책으로 변환
+- destination: 조건에 맞는 장소 후보 검색
+- budget: 후보별 인원 기준 예상 비용 계산
+- compose: 조사와 계산 결과로 일정 초안 작성
+----- [코드 셀 3]
+목표를 실행 Task로 분해하세요. 아래 등록 Task중 꼭 필요한 것만 실행 순서대로 선택하세요.비용 계산에는 destination 다음 budget이 필요합니다. 전체 일정 요청에는 destination, budget, compose를이 순서로 포함하고 compose를 마지막에 두세요.
+- requirements: 인원, 날씨, 아이 동반, 예산 조건 확인
+- weather: 날씨를 실내외 장소 선택 정책으로 변환
+- destination: 조건에 맞는 장소 후보 검색
+- budget: 후보별 인원 기준 예상 비용 계산
+- compose: 조사와 계산 결과로 일정 초안 작성
+[목표]
+송파구 관광지 한 곳의 3명 예상 비용만 계산해줘
+----- [코드 셀 4]
+----- [코드 셀 5]
+Plan
+{'goal': '송파구 관광지 한 곳의 3명 예상 비용만 계산해줘', 'tasks': ['requirements', 'destination', 'budget'], 'success_criteria': ['3명 기준 비용이 정확히 계산된다', '송파구 관광지 한 곳이 선정된다', '불필요한 작업은 제외된다']}
+----- [코드 셀 6]
+비용 목표: ['requirements', 'destination', 'budget']
+일정 목표: ['requirements', 'destination', 'budget', 'compose']
+일정 완료 기준 ['아이와 함께 할 수 있는 일정이어야 한다.', '비 오는 날에 적합한 실내 장소를 포함해야 한다.', '총 비용이 20만원 이내여야 한다.', '송파 지역 내에서 일정이 구성되어야 한다.', '일정 초안이 명확하게 작성되어야 한다.']

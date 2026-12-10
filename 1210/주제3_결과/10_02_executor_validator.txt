@@ -1,0 +1,20 @@
+# 실행: 10_Workflow/02_Executor_Validator.ipynb (코드 셀 순서대로)
+# (노트북 코드 셀을 실제 Jupyter 커널(pystudy_env)에서 차례로 실행한 출력입니다. 노트북 파일 자체는 수정하지 않았어요. GPT 호출 결과는 실행할 때마다 달라질 수 있어요.)
+
+----- [코드 셀 1]
+----- [코드 셀 2]
+아이와 갈 송파 하루 일정을 만들어줘. 
+조건: {'weather': 'rain', 'people': 3, 'budget': 200000, 'children': True}
+----- [코드 셀 3]
+작업 순서: ['destination', 'budget', 'compose']
+----- [코드 셀 4]
+----- [코드 셀 5]
+----- [코드 셀 6]
+----- [코드 셀 7]
+----- [코드 셀 8]
+롯데월드 아쿠아리움 180000 원
+서울스카이 168000 원
+서울책보고 75000 원
+일정 초안 {'selected_place': '서울책보고', 'indoor': True, 'child_friendly': True, 'estimated_cost': 75000, 'summary': '선택 장소는 서울책보고입니다. 3명 예상 비용은 75,000원입니다.'}
+보고서: {'passed': True, 'failed_conditions': []}
+경로: ['executor', 'destination', 'budget', 'compose', 'validator']

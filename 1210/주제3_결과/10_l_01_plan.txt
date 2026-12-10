@@ -1,0 +1,23 @@
+# 실행: python 10_Workflow/l_01_plan.py
+# (GPT 호출 결과는 실행할 때마다 달라질 수 있어요.)
+
+
+[잘못된 Plan 차단]
+- Input should be 'requirements', 'weather', 'destination', 'budget' or 'compose'
+- Value error, Plan에는 같은 Task를 중복할 수 없습니다.
+
+[LLM Plan]
+목표:  송파구 관광지 한 곳의 3명 예상 비용 계산
+1. requirements: 인원, 날씨, 아이 동반, 예산 조건 확인
+2. destination: 조건에 맞는 장소 후보 검색
+3. budget: 후보별 인원 기준 예상 비용 계산
+4. compose: 조사와 계산 결과로 일정 초안 작성
+완료 기준: ['3명 기준으로 예상 비용이 계산된다.', '송파구 관광지 한 곳이 선정된다.', '일정 초안이 작성된다.']
+
+[LLM Plan]
+목표:  아이와 비 오는 날 20만원 이내의 송파 하루 일정을 만들어줘.
+1. requirements: 인원, 날씨, 아이 동반, 예산 조건 확인
+2. destination: 조건에 맞는 장소 후보 검색
+3. budget: 후보별 인원 기준 예상 비용 계산
+4. compose: 조사와 계산 결과로 일정 초안 작성
+완료 기준: ['일정이 아이와 함께 할 수 있는 실내 활동으로 구성되어야 한다.', '비 오는 날에 적합한 장소가 포함되어야 한다.', '총 비용이 20만원 이내여야 한다.']

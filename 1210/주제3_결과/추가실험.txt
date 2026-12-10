@@ -1,0 +1,206 @@
+# 수업 코드에 없는 추가 실험 (수업 파일은 수정하지 않고, 클래스와 함수를 불러오거나 노트북 코드를 스크래치 스크립트로 옮겨서 실험)
+# GPT를 부르는 실험(C4, C5, D, E)은 실행할 때마다 결과가 달라질 수 있어요.
+
+########## [A, B] Plan 계약 / Executor·Validator (API 호출 없음)
+
+========== A1. Plan 계약에 이상한 값 넣기 (API 호출 없음)
+[tasks 빈 리스트] 실패 -> List should have at least 1 item after validation, not 0
+[tasks 6개(중복 포함)] 실패 -> List should have at most 5 items after validation, not 6
+[goal 4글자] 실패 -> String should have at least 5 characters
+[success_criteria 빈 리스트] 실패 -> List should have at least 1 item after validation, not 0
+[순서가 틀린 Plan(budget 먼저)] 통과 -> tasks=['budget', 'destination', 'compose']
+[대문자 Task 이름 'Budget'] 실패 -> Input should be 'requirements', 'weather', 'destination', 'budget' or 'compose'
+
+========== A2. with_structured_output(Plan)이 모델에게 보내는 tasks 규칙 (JSON Schema 일부)
+{"items": {"enum": ["requirements", "weather", "destination", "budget", "compose"], "type": "string"}, "maxItems": 5, "minItems": 1, "title": "Tasks", "type": "array"}
+
+========== B1. LLM 없이 Plan을 직접 만들어 Executor+Validator 그래프에 넣기
+[정상] tasks=['destination', 'budget', 'compose'] req={}
+    context 키: ['destinations', 'budget_options', 'draft'] / budget_options 개수: 3
+    draft: 서울책보고 75000
+    검증: True []
+[순서 오류] tasks=['budget', 'destination', 'compose'] req={}
+    context 키: ['budget_options', 'destinations', 'draft'] / budget_options 개수: 0
+    draft: None 0
+    검증: False ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+[destination 빠짐] tasks=['budget', 'compose'] req={}
+    context 키: ['budget_options', 'draft'] / budget_options 개수: 0
+    draft: None 0
+    검증: False ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+[compose 빠짐] tasks=['destination', 'budget'] req={} -> 예외 ValueError: 전체 일정 Plan에는 compose Task가 필요합니다.
+[weather 없이 비 오는 날] tasks=['destination', 'budget', 'compose'] req={'weather': 'rain'}
+    context 키: ['destinations', 'budget_options', 'draft'] / budget_options 개수: 3
+    draft: 서울책보고 75000
+    검증: True []
+[맑은 날] tasks=['destination', 'budget', 'compose'] req={'weather': 'clear'}
+    context 키: ['destinations', 'budget_options', 'draft'] / budget_options 개수: 5
+    draft: 서울책보고 75000
+    검증: True []
+[예산 부족 5만] tasks=['destination', 'budget', 'compose'] req={'budget': 50000}
+    context 키: ['destinations', 'budget_options', 'draft'] / budget_options 개수: 3
+    draft: None 0
+    검증: False ['가장 저렴한 후보도 예상 비용 75,000원으로 예산 50,000원을 초과합니다.']
+[예산 딱 7만5천] tasks=['destination', 'budget', 'compose'] req={'budget': 75000}
+    context 키: ['destinations', 'budget_options', 'draft'] / budget_options 개수: 3
+    draft: 서울책보고 75000
+    검증: True []
+[인원 10명 예산 20만] tasks=['destination', 'budget', 'compose'] req={'people': 10}
+    context 키: ['destinations', 'budget_options', 'draft'] / budget_options 개수: 3
+    draft: None 0
+    검증: False ['가장 저렴한 후보도 예상 비용 250,000원으로 예산 200,000원을 초과합니다.']
+
+========== B2. weather Task의 결과는 누가 읽나?
+weather 있음 후보: ['롯데월드 아쿠아리움', '서울스카이', '서울책보고']
+weather 없음 후보: ['롯데월드 아쿠아리움', '서울스카이', '서울책보고']
+weather 결과: {'condition': '비', 'indoor_required': True, 'advice': '실내 장소를 우선하고 야외 장소는 제외합니다.'}
+
+########## [C0] 분기 함수에 타입 힌트를 빼면? (API 호출 없음)
+# validator 노드는 LessonState로, 그래프는 WorkflowState로 만들어진 상태에서 validator 뒤 분기 함수가 받는 키 비교
+[타입 힌트 WorkflowState 있음]
+  분기 함수가 받은 키: ['context', 'draft', 'goal', 'max_retries', 'path', 'plan', 'request', 'retries', 'validation']
+  성공
+[타입 힌트 없음]
+  분기 함수가 받은 키: ['context', 'draft', 'path', 'plan', 'request', 'validation']
+  성공
+# 참고: 03_Replanner의 after_validation을 타입 힌트 없이 옮겼을 때는 state['retries']에서 KeyError: 'retries'가 났어요.
+
+########## [C] Replanner (C1~C3 API 없음, C4~C5 실제 GPT)
+
+========== C1. ReplanDecision 계약 (API 없음)
+  retry plan=없음 -> 실패: Value error, retry에는 수정 Plan이 필요합니다.
+  stop plan=없음 -> 통과
+  retry plan=있음 -> 통과
+  retry plan=있음 -> 실패: Value error, Plan에는 같은 Task를 중복할 수 없습니다.
+  skip plan=없음 -> 실패: Input should be 'retry' or 'stop'
+
+========== C2. 고장 난 Replanner: 매번 같은 잘못된 Plan으로 retry (API 없음, max_retries=2)
+  첫 플랜: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  -> 최종 passed: False / retries: 2 / action: retry
+  -> 경로: planner -> executor -> budget -> destination -> compose -> validator -> replanner -> executor -> budget -> destination -> compose -> validator -> replanner -> executor -> budget -> destination -> compose -> validator
+
+========== C3. max_retries=0 이면? (API 없음)
+  첫 플랜: ['budget', 'destination', 'compose']
+  -> 최종 passed: False / retries: 0 / action: None
+  -> 경로: planner -> executor -> budget -> destination -> compose -> validator
+
+========== C3b. max_retries=100, recursion_limit=20 이면? (API 없음)
+  첫 플랜: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / (가짜) 같은 Plan 다시 / 수정 Plan: ['budget', 'destination', 'compose']
+  GraphRecursionError: Recursion limit of 20 reached without hitting a stop condition. You can increase the limit by setting the `recursion_limit` config key.
+
+========== C4. 실제 GPT: 노트북과 같은 순서 오류 사례 3번 반복 (판단 이유가 매번 같을까?)
+ [1회]
+  첫 플랜: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / 예산 조건을 만족하는 장소가 없으므로 예산을 재검토하고, 장소 후보를 다시 검색해야 합니다. / 수정 Plan: ['requirements', 'weather', 'destination', 'budget', 'compose']
+  -> 최종 passed: True / retries: 1 / action: retry
+  -> 경로: planner -> executor -> budget -> destination -> compose -> validator -> replanner -> executor -> requirements -> weather -> destination -> budget -> compose -> validator
+ [2회]
+  첫 플랜: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / 예산 조건을 충족하는 장소가 없으므로 예산을 재검토하고, 장소 후보를 다시 검색해야 합니다. / 수정 Plan: ['requirements', 'weather', 'destination', 'budget', 'compose']
+  -> 최종 passed: True / retries: 1 / action: retry
+  -> 경로: planner -> executor -> budget -> destination -> compose -> validator -> replanner -> executor -> requirements -> weather -> destination -> budget -> compose -> validator
+ [3회]
+  첫 플랜: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / 예산 조건을 만족하는 장소가 없으므로 예산을 재검토하고, 장소 후보를 다시 검색해야 합니다. / 수정 Plan: ['requirements', 'weather', 'destination', 'budget', 'compose']
+  -> 최종 passed: True / retries: 1 / action: retry
+  -> 경로: planner -> executor -> budget -> destination -> compose -> validator -> replanner -> executor -> requirements -> weather -> destination -> budget -> compose -> validator
+
+========== C5. 실제 GPT: 순서 오류 + 예산 5만 원 (두 가지 문제가 겹치면?)
+ [1회]
+  첫 플랜: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 retry / 예산 조건을 만족하는 장소가 없으므로 예산을 재조정하여 다시 시도해야 합니다. / 수정 Plan: ['requirements', 'weather', 'destination', 'budget', 'compose']
+  재계획 전 검증 실패 ['가장 저렴한 후보도 예상 비용 75,000원으로 예산 50,000원을 초과합니다.']
+  재계획 판단 stop / 예산 조건을 만족하는 장소가 없습니다. / 수정 Plan: None
+  -> 최종 passed: False / retries: 1 / action: stop
+  -> 경로: planner -> executor -> budget -> destination -> compose -> validator -> replanner -> executor -> requirements -> weather -> destination -> budget -> compose -> validator -> replanner
+  -> 마지막 실패: ['가장 저렴한 후보도 예상 비용 75,000원으로 예산 50,000원을 초과합니다.']
+ [2회]
+  첫 플랜: ['budget', 'destination', 'compose']
+  재계획 전 검증 실패 ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  재계획 판단 stop / 예산 내에서 조건을 만족하는 장소가 없습니다. / 수정 Plan: None
+  -> 최종 passed: False / retries: 0 / action: stop
+  -> 경로: planner -> executor -> budget -> destination -> compose -> validator -> replanner
+  -> 마지막 실패: ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+
+########## [D] 승인 미들웨어 (실제 GPT, 노트북 04와 같은 agent를 스크립트로 다시 만듦)
+
+========== D1. 멈춘 상태(__interrupt__)에 실제로 무엇이 들어 있나
+  interrupt.value = {
+ "action_requests": [
+  {
+   "name": "save_reservation",
+   "args": {
+    "place": "서울책보고 체험",
+    "people": 3
+   },
+   "description": "Tool execution requires approval\n\nTool: save_reservation\nArgs: {'place': '서울책보고 체험', 'people': 3}"
+  }
+ ],
+ "review_configs": [
+  {
+   "action_name": "save_reservation",
+   "allowed_decisions": [
+    "approve",
+    "reject"
+   ]
+  }
+ ]
+}
+  저장 건수: 0
+  get_state().next = ('HumanInTheLoopMiddleware.after_model',)
+
+========== D2. 승인(approve) 후 대화 마지막 메시지
+    [ai] '' tool_calls=[('save_reservation', {'place': '서울책보고 체험', 'people': 3})]
+    [tool] status=success '서울책보고 체험 3명 모의 예약을 저장했습니다.'
+    [ai] '서울책보고 체험 3명 예약이 완료되었습니다. 다른 도움이 필요하시면 말씀해 주세요!'
+  예약 목록: [{'place': '서울책보고 체험', 'people': 3}]
+
+========== D3. 거절(reject) 후 대화 마지막 메시지
+    [ai] '' tool_calls=[('save_reservation', {'place': '서울책보고 체험', 'people': 2})]
+    [tool] status=error 'User rejected the tool call for `save_reservation` with reason: 이번 예약은 취소합니다.'
+    [ai] '죄송하지만, 서울책보고 체험 2명 예약은 거절되었습니다. 다른 요청이 있으시면 말씀해 주세요.'
+  예약 목록: [{'place': '서울책보고 체험', 'people': 3}]
+
+========== D4. 허용 안 한 결정(edit)을 보내면?
+  오류: ValueError Unexpected human decision: {'type': 'edit', 'edited_action': {'name': 'save_reservation', 'args': {'place': '서울스카이', 'people': 4}}}. Decision type 'edit' is not allowed for tool 'save_reservation'. Ex
+  예약 목록: [{'place': '서울책보고 체험', 'people': 3}]
+
+========== D5. 다른 thread_id로 승인을 보내면? (멈춘 적 없는 대화)
+  결과 키: ['messages'] / 메시지 수: 1
+  예약 목록: [{'place': '서울책보고 체험', 'people': 3}]
+  d4 대화는 아직 멈춤?: ('HumanInTheLoopMiddleware.after_model',)
+
+========== D6. 장소/인원 없이 '예약해줘'만 하면? (도구 호출 자체가 일어날까)
+  멈춤?: False
+    [ai] '예약을 도와드리겠습니다. 예약하실 장소와 인원을 알려주세요.'
+# D5 결과 메시지 내용 (따로 다시 실행): [ai] '예약하실 장소와 인원을 알려주시면 예약을 도와드리겠습니다.' / 예약 목록: []
+
+########## [E] Planner 모델 비교: 같은 '비용만' 목표 3번씩
+[gpt-4.1-mini 1회] tasks=['requirements', 'destination', 'budget']
+[gpt-4.1-mini 2회] tasks=['requirements', 'destination', 'budget']
+[gpt-4.1-mini 3회] tasks=['requirements', 'destination', 'budget']
+[gpt-4o-mini 1회] tasks=['destination', 'budget', 'compose']
+[gpt-4o-mini 2회] tasks=['destination', 'budget', 'compose']
+[gpt-4o-mini 3회] tasks=['destination', 'budget', 'compose']
+
+########## [B3] 예산 5만 원에서 인원만 2명으로 바꾸면? (API 호출 없음, 질문 3 확인용)
+draft: 서울책보고 50000 / 검증: True []

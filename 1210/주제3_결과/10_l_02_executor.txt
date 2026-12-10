@@ -1,0 +1,14 @@
+# 실행: python 10_Workflow/l_02_executor.py
+# (Plan은 GPT가 만들어서 실행할 때마다 달라질 수 있어요.)
+
+[Plan] ['destination', 'budget', 'compose']
+[경로] executor -> destination -> budget -> compose -> validator
+[Draft] selected_place='서울책보고' indoor=True child_friendly=True estimated_cost=75000 summary='선택 장소는 서울책보고입니다. 3명 예상 비용은 75,000원입니다.'
+[검증] passed=True failed_conditions=[]
+
+# 실행: python 10_Workflow/l_02_executor.py --budget 50000
+
+[Plan] ['destination', 'budget', 'compose']
+[경로] executor -> destination -> budget -> compose -> validator
+[Draft] selected_place=None indoor=False child_friendly=False estimated_cost=0 summary='현재 조건과 예산을 모두 만족하는 장소를 선택하지 못했습니다.'
+[검증] passed=False failed_conditions=['가장 저렴한 후보도 예상 비용 75,000원으로 예산 50,000원을 초과합니다.']
