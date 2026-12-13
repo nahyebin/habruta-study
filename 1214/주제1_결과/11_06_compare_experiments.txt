@@ -1,0 +1,24 @@
+$ python 06_compare_experiments.py
+[LOCAL] 서버 작업 없음. 실제 fixed 평가: python D_11_Langsmith/06_compare_experiments.py --run
+[exit code] 0
+
+$ python 06_compare_experiments.py --run
+Dataset: workflow-v1-<별칭>
+기존 fixed 실험을 먼저 확인하세요: ['workflow-fixed-c924b3c4']
+[exit code] 0
+
+$ python 06_compare_experiments.py --run --new-experiment
+Dataset: workflow-v1-<별칭>
+View the evaluation results for experiment: 'workflow-fixed-a745a9f1' at:
+https://smith.langchain.com/o/<id>/datasets/<id>/compare?selectedSessions=<id>
+
+
+baseline 후보: ['workflow-baseline-01668738', 'workflow-baseline-3ef59849']
+Datasets & Experiments에서 같은 Dataset의 baseline·fixed를 선택해 사례별 점수를 비교하세요.
+[stderr]
+
+0it [00:00, ?it/s]
+1it [00:00,  1.68it/s]
+3it [00:00,  3.60it/s]
+[exit code] 0
+

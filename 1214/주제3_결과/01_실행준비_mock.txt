@@ -1,0 +1,54 @@
+# 실행 환경과 서버 띄우기 (12_fastapi/06_spring_integration/spring_app + 13_spring_llm/fastapi)
+# Java: OpenJDK 21 (Temurin), Spring Boot 4.1.0, Gradle wrapper 9.5.1
+# spring_app은 수업 폴더를 건드리지 않으려고 src·build.gradle을 임시 폴더에 복사해서 빌드했어요.
+
+$ gradlew.bat bootJar --offline
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :resolveMainClassName
+> Task :bootJar
+
+BUILD SUCCESSFUL in 39s
+
+$ java -jar build/libs/filebridge-0.0.1-SNAPSHOT.jar
+ :: Spring Boot ::                (v4.1.0)
+o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+c.o.filebridge.SpringAppApplication      : Started SpringAppApplication in 5.769 seconds (process running for 7.398)
+
+# 13_spring_llm FastAPI 실행 시도 1: 13_spring_llm 폴더에서
+$ python -m uvicorn fastapi.main:app --port 8013
+ERROR:    Error loading ASGI app. Could not import module "fastapi.main".
+
+# 실행 시도 2: 13_spring_llm/fastapi 폴더 안에서
+$ python -m uvicorn main:app --port 8013
+  File "...\13_spring_llm\fastapi\main.py", line 3, in <module>
+    from .llm_support import answer_question
+ImportError: attempted relative import with no known parent package
+
+# 실행 시도 3 (성공): 12_ai-agent 폴더에서 패키지 경로째로
+$ python -m uvicorn 13_spring_llm.fastapi.main:app --port 8003
+INFO:     Uvicorn running on http://127.0.0.1:8003 (Press CTRL+C to quit)
+
+# 아래 (1)~(4)는 AI_MODE=mock 환경변수를 주고 실행한 결과 (.env는 live라서 실행할 때만 덮어씀)
+
+## (1) Spring -> FastAPI (AI_MODE=mock)
+$ -X POST localhost:8080/api/ai/answers -H Content-Type: application/json -d {"question":"Spring과 FastAPI는 어떤 역할을 나눠 맡나요?"}
+{"answer":"[모의 응답] 'Spring과 FastAPI는 어떤 역할을 나눠 맡나요?' 질문이 FastAPI까지 전달되었습니다. 실제 LLM은 호출하지 않았습니다.","mode":"mock"}
+[HTTP 200]
+
+## (2) 공백 질문 -> FastAPI 직접
+$ -X POST 127.0.0.1:8003/api/v1/ai/answers -H Content-Type: application/json -d {"question":"   "}
+{"detail":[{"type":"value_error","loc":["body","question"],"msg":"Value error, 질문은 공백일 수 없습니다.","input":"   ","ctx":{"error":{}}}]}
+[HTTP 422]
+
+## (3) 공백 질문 -> Spring
+$ -X POST localhost:8080/api/ai/answers -H Content-Type: application/json -d {"question":"   "}
+{"message":"질문을 1~1000자로 입력하세요.","code":"INVALID_QUESTION"}
+[HTTP 400]
+
+## (4) 대화 mock
+$ -X POST localhost:8080/api/ai/conversations/student-a/answers -H Content-Type: application/json -d {"question":"내 이름은 민수야. 짧게 인사해줘."}
+{"answer":"[모의 응답] '내 이름은 민수야. 짧게 인사해줘.' 질문이 FastAPI까지 전달되었습니다. 실제 LLM은 호출하지 않았습니다.","mode":"mock"}
+[HTTP 200]
+

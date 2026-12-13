@@ -1,0 +1,55 @@
+# 06 파일 브리지 (FileBridgeController ↔ fastapi/main.py)
+
+## 파일 서비스(8002)가 꺼진 상태
+$ curl localhost:8080/api/files/health
+{"message":"FastAPI서버에 연결할 수 없습니다.","code":"FASTAPI_UNAVAILABLE"}
+[HTTP 503]
+
+$ curl localhost:8080/api/files
+{"message":"FastAPI서버에 연결할 수 없습니다.","code":"FASTAPI_UNAVAILABLE"}
+[HTTP 503]
+
+$ curl -X POST localhost:8080/api/files -F file=@memo.txt;type=text/plain -F description=메모
+{"message":"파일 전달에 실패했습니다.","code":"UPLOAD_FAILED"}
+[HTTP 502]
+
+## 06 fastapi/main.py를 이 환경에서 실행하면
+ModuleNotFoundError: No module named 'multipart'
+1:Form data requires "python-multipart" to be installed. 
+
+# python-multipart가 없어 원본은 못 띄움 → 업로드 라우트(45~77행)만 지운 복사본(main_noupload.py)으로 나머지 기능 확인
+
+## (업로드 라우트를 뺀 scratch 복사본으로 실행) 파일 서비스 직접
+$ curl localhost:8002/health
+{"status":"ok","service":"fastapi-file-service"}
+[HTTP 200]
+
+$ curl localhost:8002/api/v1/files
+[{"id":"de66e551-6769-44bb-b54a-9a79206e97f2","original_name":"sample.txt","content_type":"text/plain","size":38,"description":"spring 업로드 확인","stored_name":"de66e551-6769-44bb-b54a-9a79206e97f2.txt"}]
+[HTTP 200]
+
+## Spring을 거쳐서
+$ curl localhost:8080/api/files/health
+{"status":"ok","service":"fastapi-file-service"}
+[HTTP 200]
+
+$ curl localhost:8080/api/files
+[{"id":"de66e551-6769-44bb-b54a-9a79206e97f2","originalName":"sample.txt","contentType":"text/plain","size":38,"description":"spring 업로드 확인","storedName":"de66e551-6769-44bb-b54a-9a79206e97f2.txt"}]
+[HTTP 200]
+
+## 다운로드 (Spring)
+HTTP/1.1 200 
+Content-Disposition: attachment; filename="sample.txt"
+Content-Type: application/octet-stream
+본문: spring과 fastapi 파일 전송 확인
+
+## UUID 형식이 아닌 id -> Spring
+$ curl localhost:8080/api/files/abc/download
+{"timestamp":"2026-12-13T12:41:54.569Z","status":400,"error":"Bad Request","path":"/api/files/abc/download"}
+[HTTP 400]
+
+## 없는 UUID -> Spring
+$ curl localhost:8080/api/files/00000000-0000-0000-0000-000000000000/download
+{"message":"{\"detail\":\"파일을 찾을 수 없습니다.\"}","code":"FASTAPI_REJECTED"}
+[HTTP 404]
+

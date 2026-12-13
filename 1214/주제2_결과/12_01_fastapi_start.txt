@@ -1,0 +1,86 @@
+# 01_fastapi_start/main.py 실행 결과
+# 서버 실행: python -m uvicorn main:app --port 8101  (해당 폴더에서)
+# 요청 도구: httpx (curl과 같은 HTTP 요청)
+
+
+## 수업 코드 그대로
+
+>>> GET /
+<<< 200 OK
+<<< content-type: application/json
+{
+  "message": "Hello FastAPI"
+}
+
+>>> GET /hello/panda
+<<< 200 OK
+{
+  "message": "Hello panda"
+}
+
+>>> GET /hello/%ED%8C%90%EB%8B%A4
+<<< 200 OK
+{
+  "message": "Hello 판다"
+}
+
+# (위 주소는 /hello/판다 를 URL 인코딩한 것. 브라우저 주소창에 /hello/판다 라고 치면 이렇게 바뀌어 전송돼요)
+
+
+## /docs 와 /openapi.json
+
+>>> GET /docs
+<<< 200 OK
+<<< content-type: text/html; charset=utf-8
+
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link type="text/css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+    <link rel="shortcut icon" href="https://fastapi.tiangolo.com/img/favicon.png">
+    <title>FastAPI Start - Swagger UI</title>
+    </head>
+    <body>
+    <div id="swag
+... (총 1012자, 생략)
+
+>>> GET /openapi.json  (paths 부분만 요약)
+  GET    /                summary='Root' tags=['start'] params=[]
+  GET    /hello/{name}    summary='Say Hello' tags=['start'] params=['name(path)']
+  info.title = 'FastAPI Start'
+
+
+## 추가 실험: 없는 주소, 잘못된 메서드
+
+>>> GET /hello
+<<< 404 Not Found
+{
+  "detail": "Not Found"
+}
+
+>>> GET /hello/
+<<< 404 Not Found
+{
+  "detail": "Not Found"
+}
+
+>>> GET /hello/a/b
+<<< 404 Not Found
+{
+  "detail": "Not Found"
+}
+
+>>> POST /
+<<< 405 Method Not Allowed
+{
+  "detail": "Method Not Allowed"
+}
+
+>>> GET /hello/123
+<<< 200 OK
+{
+  "message": "Hello 123"
+}
+
+# (name: str 이라서 숫자처럼 보여도 문자열 '123'으로 받음)

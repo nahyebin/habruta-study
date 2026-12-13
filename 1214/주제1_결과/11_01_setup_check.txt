@@ -1,0 +1,16 @@
+$ python 01_setup_check.py
+[환경 변수]
+LANGSMITH_API_KEY: SET
+LANGSMITH_LESSON_ALIAS: <별칭>
+Trace 프로젝트: travel-workflow-<별칭>
+[DRY RUN] 실제 인증 연결 확인: python D_11_Langsmith/01_setup_check.py --run
+[exit code] 0
+
+$ python 01_setup_check.py --run
+[환경 변수]
+LANGSMITH_API_KEY: SET
+LANGSMITH_LESSON_ALIAS: <별칭>
+Trace 프로젝트: travel-workflow-<별칭>
+LangSmith 인증된 프로젝트 조회: OK (Trace 업로드 확인과는 별개입니다.)
+[exit code] 0
+

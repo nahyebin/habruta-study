@@ -1,0 +1,92 @@
+# FastAPI가 꺼졌거나, 이상한 답을 주거나, 느릴 때 Spring이 돌려주는 것
+# F·G는 scratch의 가짜 AI 서버(fake_ai.py, 8099)와 Spring 두 개를 더 띄워서 실험 (8081: 가짜 서버 연결, 8082: 연결 안 되는 주소)
+
+## H1 FastAPI(8003)를 끈 상태 -> Spring
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"Spring과 FastAPI는 어떤 역할을 나눠 맡나요?"}
+{"message":"AI 서비스의 정상 응답을 받지 못했습니다.","code":"AI_SERVICE_UNAVAILABLE"}
+[HTTP 503] 0.061105s
+
+## H1 같은 상태 -> FastAPI 직접
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/answers -d {"question":"안녕"}
+
+[HTTP 000] 2.026291s
+
+## H2 AI_MODE=wrong 으로 FastAPI 실행 -> FastAPI 직접
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/answers -d {"question":"안녕"}
+{"detail":"AI_MODE는 mock 또는 live로 설정하세요."}
+[HTTP 503] 0.065684s
+
+## H2 같은 상태 -> Spring
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"안녕"}
+{"message":"AI 서비스가 요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요.","code":"AI_SERVICE_REJECTED"}
+[HTTP 503] 0.020365s
+
+
+## F0 Spring(8081) -> 가짜 서버 정상
+$ curl -X POST localhost:8081/api/ai/answers -d {"question":"안녕"}
+{"answer":"가짜 서버 정상 응답","mode":"mock"}
+[HTTP 200] 0.675641s
+
+## F rename
+(가짜 서버가 직접 주는 JSON)
+{"reply":"필드 이름이 다른 응답","mode":"mock"}
+$ curl -X POST localhost:8081/api/ai/conversations/rename/answers -d {"question":"안녕"}
+{"code":"AI_SERVICE_UNAVAILABLE","message":"AI 서비스의 정상 응답을 받지 못했습니다."}
+[HTTP 503] 0.047456s
+
+## F snake
+(가짜 서버가 직접 주는 JSON)
+{"answer_text":"snake_case 응답","mode":"mock"}
+$ curl -X POST localhost:8081/api/ai/conversations/snake/answers -d {"question":"안녕"}
+{"code":"AI_SERVICE_UNAVAILABLE","message":"AI 서비스의 정상 응답을 받지 못했습니다."}
+[HTTP 503] 0.022631s
+
+## F badmode
+(가짜 서버가 직접 주는 JSON)
+{"answer":"모드가 이상한 응답","mode":"test"}
+$ curl -X POST localhost:8081/api/ai/conversations/badmode/answers -d {"question":"안녕"}
+{"code":"AI_SERVICE_UNAVAILABLE","message":"AI 서비스의 정상 응답을 받지 못했습니다."}
+[HTTP 503] 0.011026s
+
+## F extra
+(가짜 서버가 직접 주는 JSON)
+{"answer":"필드가 더 많은 응답","mode":"mock","sources":["a.txt"],"tokens":12}
+$ curl -X POST localhost:8081/api/ai/conversations/extra/answers -d {"question":"안녕"}
+{"answer":"필드가 더 많은 응답","mode":"mock"}
+[HTTP 200] 0.016739s
+
+## G 연결이 안 되는 주소(10.255.255.1) -> Spring(8082), connectTimeout 3초
+$ curl -X POST localhost:8082/api/ai/answers -d {"question":"안녕"}
+{"code":"AI_SERVICE_UNAVAILABLE","message":"AI 서비스의 정상 응답을 받지 못했습니다."}
+[HTTP 503] 3.563733s
+
+
+## F5 Spring(8081) -> 가짜 서버가 95초 뒤 응답 (readTimeout 90초)
+{"code":"AI_SERVICE_UNAVAILABLE","message":"AI 서비스의 정상 응답을 받지 못했습니다."}
+[HTTP 503] 걸린 시간 90.612518초
+
+# 가짜 서버 코드 (fake_ai.py)
+# 실험용 가짜 AI 서버: 대화 ID에 따라 일부러 다른 모양의 응답을 돌려준다.
+import time
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.post("/api/v1/ai/answers")
+def ask(body: dict):
+    return {"answer": "가짜 서버 정상 응답", "mode": "mock"}
+
+@app.post("/api/v1/ai/conversations/{cid}/answers")
+def conv(cid: str, body: dict):
+    if cid == "rename":      # Java record는 answer를 기대하는데 reply로 보냄
+        return {"reply": "필드 이름이 다른 응답", "mode": "mock"}
+    if cid == "snake":       # answer_text (snake_case)
+        return {"answer_text": "snake_case 응답", "mode": "mock"}
+    if cid == "badmode":     # mode가 mock/live가 아님
+        return {"answer": "모드가 이상한 응답", "mode": "test"}
+    if cid == "extra":       # 필드가 더 많음
+        return {"answer": "필드가 더 많은 응답", "mode": "mock", "sources": ["a.txt"], "tokens": 12}
+    if cid == "slow":        # Spring readTimeout(90초)보다 오래 걸림
+        time.sleep(95)
+        return {"answer": "늦은 응답", "mode": "mock"}
+    return {"answer": "기본 응답", "mode": "mock"}

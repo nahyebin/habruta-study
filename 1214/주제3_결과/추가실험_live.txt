@@ -1,0 +1,31 @@
+# live 추가 실험
+
+## X1 문서에 없는 질문 (RAG)
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"주차 요금은 얼마인가요?"}
+{"answer":"모릅니다. 주차 요금에 대한 정보는 제공되지 않았습니다. 사용한 파일명: center_policy.txt","mode":"live"}
+[HTTP 200] 1.320214s
+
+## X2 대화 A 후속 질문 (앞 질문: 토요일 실습실)
+$ curl -X POST localhost:8080/api/ai/conversations/student-a/answers -d {"question":"그럼 일요일은?"}
+{"answer":"일요일은 실습실이 휴무입니다. 다른 질문이 있으시면 언제든지 말씀해 주세요!","mode":"live"}
+[HTTP 200] 1.126840s
+
+## X3 기억 없는 /answers 에서 이름 말하고 묻기
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"내 이름은 민수야."}
+{"answer":"안녕하세요, 민수님! 무엇을 도와드릴까요? (파일명: center_policy.txt)","mode":"live"}
+[HTTP 200] 1.317301s
+
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"내 이름이 뭐야?"}
+{"answer":"모릅니다. 사용자의 이름에 대한 정보가 제공되지 않았습니다. 사용한 파일명: course_guide.txt, center_policy.txt","mode":"live"}
+[HTTP 200] 1.182239s
+
+## X4 Spring을 거치지 않고 FastAPI에 직접, 같은 student-a
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/conversations/student-a/answers -d {"question":"내 이름이 뭐야?"}
+{"answer":"민수님이라고 하셨습니다! 맞나요?","mode":"live"}
+[HTTP 200] 0.791272s
+
+## X5 FastAPI 재시작 후 같은 student-a에서 이름 묻기
+$ curl -X POST localhost:8080/api/ai/conversations/student-a/answers -d {"question":"내 이름이 뭐야?"}
+{"answer":"죄송하지만, 현재 대화 기록에는 사용자의 이름이 포함되어 있지 않습니다. 이름을 알려주시면 기억하겠습니다!","mode":"live"}
+[HTTP 200] 4.411457s
+

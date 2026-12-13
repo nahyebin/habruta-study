@@ -1,0 +1,200 @@
+# 추가 실험 결과 (주제1_자료.md의 🧪 토글). 수업 파일은 수정하지 않고 import만 해서 실행했어요.
+# 별칭(LANGSMITH_LESSON_ALIAS)과 서버 id는 <별칭>, <id>로 가렸어요. E5는 upload_results=False라 서버에 실험이 저장되지 않았어요.
+
+C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\_runner.py:453: LangSmithBetaWarning: 'upload_runs' parameter is in beta.
+  _warn_once("'upload_runs' parameter is in beta.")
+
+======================================================================
+E1. 02_trace_workflow.py의 plan_trip에 '비' 대신 'rain'을 넣으면?
+======================================================================
+plan_trip('비') -> 오늘은 서울책보고에 가보세요.
+plan_trip('rain') -> 오늘은 석촌호수에 가보세요.
+plan_trip('맑음') -> 오늘은 석촌호수에 가보세요.
+plan_trip('비 ') -> 오늘은 석촌호수에 가보세요.
+
+======================================================================
+E2. workflow_evaluator 채점 규칙 시험 (서버 호출 없음)
+======================================================================
+a. 사례3 + fixed 결과 (수업 그대로)
+   -> score=1
+b. 사례3 + baseline 결과 (Task 누락으로 실패)
+   -> score=0
+c. 사례3 + fixed, 기대 키워드를 '예산 60,000원을 초과'로
+   -> score=0
+d. 사례3 + fixed, 기대 키워드 없음
+   -> score=0
+e. 사례1 + passed=True인데 selected_place=None (가짜)
+   -> score=0
+f. 사례1 + passed=True인데 failed_conditions에 문장 1개 (가짜)
+   -> score=0
+
+사례3 fixed의 failed_conditions:
+  - 조건을 만족하는 장소가 선택되지 않았습니다.
+  - 비 오는 날에는 실내 장소가 필요합니다.
+  - 아이 동반 가능 장소가 필요합니다.
+  - 최저 예상 비용 75,000원이 예산 50,000원을 초과합니다.
+
+g. 실행 예외로 outputs가 비어 있으면(evaluator에 {} 전달):
+   KeyError 'validation'
+
+======================================================================
+E3. fixed 버전에 다른 조건 넣어 보기 (로컬, 추적 끔)
+======================================================================
+rain/3명/예산 75,000: passed=True place=서울책보고 failures=[]
+rain/3명/예산 74,999: passed=False place=None failures=['조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.', '최저 예상 비용 75,000원이 예산 74,999원을 초과합니다.']
+
+사례2(맑음, 2명, 아이 없음, 10만) 비용표:
+  롯데월드 아쿠아리움: total=120,000 within_budget=False
+  서울스카이: total=112,000 within_budget=False
+  서울책보고: total=50,000 within_budget=True
+  석촌호수: total=50,000 within_budget=True
+  올림픽공원: total=50,000 within_budget=True
+  -> 선택: 서울책보고 50000
+
+TripRequest가 받는 필드: ['weather', 'people', 'budget', 'children']
+goal을 넣은 TripRequest: weather='rain' people=3 budget=200000 children=True
+{'people': 11} -> ValidationError: Input should be less than or equal to 10
+{'budget': 5000} -> ValidationError: Input should be greater than or equal to 10000
+{'weather': 'snow'} -> ValidationError: Input should be 'rain' or 'clear'
+
+======================================================================
+E4. 설정 검사 함수(langsmith_setting_errors)에 잘못된 값 넣기
+======================================================================
+정상 설정: []
+별칭에 대문자·밑줄: ['수업 별칭은 소문자·숫자·하이픈으로 최대 32자까지 입력하세요.']
+별칭 33자: ['수업 별칭은 소문자·숫자·하이픈으로 최대 32자까지 입력하세요.']
+키가 안내 문구 그대로: ['LANGSMITH_API_KEY를 실제 Key로 변경하세요.']
+별칭 빈칸: ['LANGSMITH_LESSON_ALIAS 누락']
+
+======================================================================
+E5. 실행 예외(runtime_error)를 평가에 넣으면? client.evaluate(upload_results=False)
+======================================================================
+Starting evaluation of experiment: clear-change-48
+
+0it [00:00, ?it/s]Error running target function: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+Traceback (most recent call last):
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\_runner.py", line 2050, in _forward
+    fn(*args, langsmith_extra=langsmith_extra)
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    return run_workflow(inputs, version="runtime_error")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 64, in run_workflow
+    raise ValueError("실행 결과에 Draft가 없습니다. compose Task를 확인하세요.")
+ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+Error running target function: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+Traceback (most recent call last):
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\_runner.py", line 2050, in _forward
+    fn(*args, langsmith_extra=langsmith_extra)
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    return run_workflow(inputs, version="runtime_error")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 64, in run_workflow
+    raise ValueError("실행 결과에 Draft가 없습니다. compose Task를 확인하세요.")
+ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+Error running target function: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+Traceback (most recent call last):
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\_runner.py", line 2050, in _forward
+    fn(*args, langsmith_extra=langsmith_extra)
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    return run_workflow(inputs, version="runtime_error")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 64, in run_workflow
+    raise ValueError("실행 결과에 Draft가 없습니다. compose Task를 확인하세요.")
+ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+Error running evaluator <DynamicRunEvaluator safe_evaluator> on run <id>: KeyError('validation')
+Traceback (most recent call last):
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\_runner.py", line 1704, in _run_evaluators
+    evaluator_response = evaluator.evaluate_run(  # type: ignore[call-arg]
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\evaluator.py", line 353, in evaluate_run
+    result = self.func(
+             ^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\evaluator.py", line 735, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+    return workflow_evaluator(outputs, reference_outputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 136, in workflow_evaluator
+    actual_pass = bool(outputs["validation"]["passed"])
+                       ~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'validation'
+Error running evaluator <DynamicRunEvaluator safe_evaluator> on run <id>: KeyError('validation')
+Traceback (most recent call last):
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\_runner.py", line 1704, in _run_evaluators
+    evaluator_response = evaluator.evaluate_run(  # type: ignore[call-arg]
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\evaluator.py", line 353, in evaluate_run
+    result = self.func(
+             ^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\evaluator.py", line 735, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+    return workflow_evaluator(outputs, reference_outputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 136, in workflow_evaluator
+    actual_pass = bool(outputs["validation"]["passed"])
+                       ~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'validation'
+Error running evaluator <DynamicRunEvaluator safe_evaluator> on run <id>: KeyError('validation')
+Traceback (most recent call last):
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\_runner.py", line 1704, in _run_evaluators
+    evaluator_response = evaluator.evaluate_run(  # type: ignore[call-arg]
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\evaluator.py", line 353, in evaluate_run
+    result = self.func(
+             ^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\evaluation\evaluator.py", line 735, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+    return workflow_evaluator(outputs, reference_outputs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 136, in workflow_evaluator
+    actual_pass = bool(outputs["validation"]["passed"])
+                       ~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'validation'
+
+3it [00:00, 39.34it/s]
+clear/2명/100,000: run.error=ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+    평가: key=safe_evaluator score=None comment=KeyError('validation')
+rain/3명/200,000: run.error=ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+    평가: key=safe_evaluator score=None comment=KeyError('validation')
+rain/3명/50,000: run.error=ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+    평가: key=safe_evaluator score=None comment=KeyError('validation')
+
+======================================================================
+E6. 안내 문구의 경로 D_11_Langsmith/ 그대로 실행해 보기 (12_ai-agent 폴더에서)
+======================================================================
+$ python D_11_Langsmith/01_setup_check.py  (exit 2)
+C:\Users\Admin\miniforge3\envs\pystudy_env\python.exe: can't open file 'D:\\lecture\\12_ai-agent\\D_11_Langsmith\\01_setup_check.py': [Errno 2] No such file or directory
+
+$ python 11_langsmith/01_setup_check.py  (exit 0)
+[환경 변수]
+LANGSMITH_API_KEY: SET
+LANGSMITH_LESSON_ALIAS: <별칭>
+Trace 프로젝트: travel-workflow-<별칭>
+[DRY RUN] 실제 인증 연결 확인: python D_11_Langsmith/01_setup_check.py --run
+

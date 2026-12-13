@@ -1,0 +1,32 @@
+# ai-api-test.http 의 live 요청을 순서대로 (Spring 8080 → FastAPI 8003, AI_MODE=live, gpt-4o-mini)
+
+## L1 Spring -> FastAPI (live): 역할 질문
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"Spring과 FastAPI는 어떤 역할을 나눠 맡나요?"}
+{"answer":"죄송하지만, Spring과 FastAPI의 역할 분담에 대한 정보는 제공된 자료에 포함되어 있지 않습니다. 따라서 이에 대한 답변을 드릴 수 없습니다. \n\n사용한 파일명: course_guide.txt, center_policy.txt","mode":"live"}
+[HTTP 200] 7.859820s
+
+## L2 필수 RAG: 24시간 이내 취소
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"수업 시작 24시간 이내에 취소하면 얼마를 돌려받나요?"}
+{"answer":"수업 시작 24시간 이내에 취소하면 결제 금액의 50퍼센트가 환불됩니다. \n\n(파일명: center_policy.txt)","mode":"live"}
+[HTTP 200] 2.759954s
+
+## L3 선택 대화: A 이름 알려 주기
+$ curl -X POST localhost:8080/api/ai/conversations/student-a/answers -d {"question":"내 이름은 민수야. 짧게 인사해줘."}
+{"answer":"안녕하세요, 민수님! 만나서 반갑습니다. 어떻게 도와드릴까요?","mode":"live"}
+[HTTP 200] 3.088182s
+
+## L4 같은 A에서 이름 묻기
+$ curl -X POST localhost:8080/api/ai/conversations/student-a/answers -d {"question":"내 이름이 뭐야?"}
+{"answer":"민수님이라고 하셨습니다! 맞나요?","mode":"live"}
+[HTTP 200] 1.090224s
+
+## L5 B에서 이름 묻기
+$ curl -X POST localhost:8080/api/ai/conversations/student-b/answers -d {"question":"내 이름이 뭐야?"}
+{"answer":"죄송하지만, 현재 대화 기록에 당신의 이름이 포함되어 있지 않습니다. 이름을 알려주시면 기억하겠습니다.","mode":"live"}
+[HTTP 200] 0.941072s
+
+## L6 A에서 정책 질문
+$ curl -X POST localhost:8080/api/ai/conversations/student-a/answers -d {"question":"토요일 실습실은 몇 시까지 열려 있나요?"}
+{"answer":"토요일 실습실은 오전 10시부터 오후 5시까지 운영됩니다. 도움이 더 필요하시면 말씀해 주세요! (출처: center_policy.txt)","mode":"live"}
+[HTTP 200] 3.482921s
+

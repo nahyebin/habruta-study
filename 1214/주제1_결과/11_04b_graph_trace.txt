@@ -1,0 +1,9 @@
+$ python 04b_graph_trace.py
+예상 비용: 75,000원 / 예산 통과: True
+[exit code] 0
+
+$ python 04b_graph_trace.py --run
+Trace 전송 대기를 마쳤습니다. 수신 여부는 LangSmith 화면에서 확인하세요.
+예상 비용: 75,000원 / 예산 통과: True
+[exit code] 0
+

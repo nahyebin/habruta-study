@@ -1,0 +1,8 @@
+$ python 02_trace_workflow.py
+오늘은 서울책보고에 가보세요.
+[exit code] 0
+
+$ python 02_trace_workflow.py --run
+오늘은 서울책보고에 가보세요.
+[exit code] 0
+

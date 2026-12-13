@@ -1,0 +1,44 @@
+$ python 03_trace_failure.py
+Draft: {'selected_place': None, 'indoor': False, 'child_friendly': False, 'estimated_cost': 0, 'summary': '현재 조건과 예산을 모두 만족하는 장소를 선택하지 못했습니다.'}
+Validation: {'passed': False, 'failed_conditions': ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.']}
+[exit code] 0
+
+$ python 03_trace_failure.py --runtime-error
+[stderr]
+Traceback (most recent call last):
+  File "D:\lecture\12_ai-agent\11_langsmith\03_trace_failure.py", line 25, in <module>
+    main()
+  File "D:\lecture\12_ai-agent\11_langsmith\03_trace_failure.py", line 18, in main
+    result = run_workflow(DEMO_INPUTS, version=version)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 64, in run_workflow
+    raise ValueError("실행 결과에 Draft가 없습니다. compose Task를 확인하세요.")
+ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+[exit code] 1
+
+$ python 03_trace_failure.py --run
+Trace 전송 대기를 마쳤습니다. 수신 여부는 LangSmith 화면에서 확인하세요.
+Draft: {'selected_place': None, 'indoor': False, 'child_friendly': False, 'estimated_cost': 0, 'summary': '현재 조건과 예산을 모두 만족하는 장소를 선택하지 못했습니다.'}
+Validation: {'passed': False, 'failed_conditions': ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.']}
+[exit code] 0
+
+$ python 03_trace_failure.py --run --runtime-error
+Trace 전송 대기를 마쳤습니다. 수신 여부는 LangSmith 화면에서 확인하세요.
+[stderr]
+Traceback (most recent call last):
+  File "D:\lecture\12_ai-agent\11_langsmith\03_trace_failure.py", line 25, in <module>
+    main()
+  File "D:\lecture\12_ai-agent\11_langsmith\03_trace_failure.py", line 18, in main
+    result = run_workflow(DEMO_INPUTS, version=version)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\miniforge3\envs\pystudy_env\Lib\site-packages\langsmith\run_helpers.py", line 808, in wrapper
+    function_result = run_container["context"].run(func, *args, **kwargs)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\lecture\12_ai-agent\11_langsmith\workflow_components.py", line 64, in run_workflow
+    raise ValueError("실행 결과에 Draft가 없습니다. compose Task를 확인하세요.")
+ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+[exit code] 1
+

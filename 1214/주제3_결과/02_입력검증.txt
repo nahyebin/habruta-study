@@ -1,0 +1,63 @@
+## E1 질문 필드 이름이 틀림 {"q":...} -> Spring
+$ curl -X POST localhost:8080/api/ai/answers -d {"q":"안녕"}
+{"message":"질문을 1~1000자로 입력하세요.","code":"INVALID_QUESTION"}
+[HTTP 400]
+
+## E1 같은 요청 -> FastAPI 직접
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/answers -d {"q":"안녕"}
+{"detail":[{"type":"missing","loc":["body","question"],"msg":"Field required","input":{"q":"안녕"}}]}
+[HTTP 422]
+
+## E2 1001자 질문 -> Spring
+{"message":"질문을 1~1000자로 입력하세요.","code":"INVALID_QUESTION"}
+[HTTP 400]
+
+## E2 1001자 질문 -> FastAPI 직접 (출력 앞부분만)
+{"detail":[{"type":"string_too_long","loc":["body","question"],"msg":"String should have at most 1000 characters","input":"가가가...(1001자)","ctx":{"max_length":1000}}]}
+[HTTP 422]
+
+## E3 앞뒤 공백 질문 (FastAPI가 strip)
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"   안녕   "}
+{"answer":"[모의 응답] '안녕' 질문이 FastAPI까지 전달되었습니다. 실제 LLM은 호출하지 않았습니다.","mode":"mock"}
+[HTTP 200]
+
+## E4 JSON 문법 오류 -> Spring
+$ curl -X POST localhost:8080/api/ai/answers -d {"question":"안녕"
+{"timestamp":"2026-12-13T12:40:21.670Z","status":400,"error":"Bad Request","path":"/api/ai/answers"}
+[HTTP 400]
+
+## E5 대화 ID에 점(.) -> Spring
+$ curl -X POST localhost:8080/api/ai/conversations/a.b/answers -d {"question":"안녕"}
+{"message":"AI 서비스가 요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요.","code":"AI_SERVICE_REJECTED"}
+[HTTP 502]
+
+## E5 같은 요청 -> FastAPI 직접
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/conversations/a.b/answers -d {"question":"안녕"}
+{"detail":[{"type":"string_pattern_mismatch","loc":["path","conversation_id"],"msg":"String should match pattern '^[A-za-z0-9_-]+$'","input":"a.b","ctx":{"pattern":"^[A-za-z0-9_-]+$"}}]}
+[HTTP 422]
+
+## E6 대화 ID에 ^ (정규식 A-z 오타 확인) -> FastAPI 직접
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/conversations/a%5Eb/answers -d {"question":"안녕"}
+{"answer":"[모의 응답] '안녕' 질문이 FastAPI까지 전달되었습니다. 실제 LLM은 호출하지 않았습니다.","mode":"mock"}
+[HTTP 200]
+
+## E6 대화 ID에 [ ] -> FastAPI 직접
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/conversations/%5Bx%5D/answers -d {"question":"안녕"}
+{"answer":"[모의 응답] '안녕' 질문이 FastAPI까지 전달되었습니다. 실제 LLM은 호출하지 않았습니다.","mode":"mock"}
+[HTTP 200]
+
+## E6 비교: 대화 ID에 ~ -> FastAPI 직접
+$ curl -X POST 127.0.0.1:8003/api/v1/ai/conversations/a~b/answers -d {"question":"안녕"}
+{"detail":[{"type":"string_pattern_mismatch","loc":["path","conversation_id"],"msg":"String should match pattern '^[A-za-z0-9_-]+$'","input":"a~b","ctx":{"pattern":"^[A-za-z0-9_-]+$"}}]}
+[HTTP 422]
+
+## E7 대화 ID 51자 -> Spring
+$ curl -X POST localhost:8080/api/ai/conversations/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/answers -d {"question":"안녕"}
+{"message":"AI 서비스가 요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요.","code":"AI_SERVICE_REJECTED"}
+[HTTP 502]
+
+## E8 GET으로 요청 -> Spring
+$ curl localhost:8080/api/ai/answers
+{"timestamp":"2026-12-13T12:40:23.998Z","status":405,"error":"Method Not Allowed","path":"/api/ai/answers"}
+[HTTP 405]
+

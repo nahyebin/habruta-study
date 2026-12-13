@@ -1,0 +1,269 @@
+# 05_rest_crud/main.py 실행 결과
+# 서버 실행: python -m uvicorn main:app --port 8105  (해당 폴더에서)
+# 요청 도구: httpx (curl과 같은 HTTP 요청)
+
+# 서버를 켠 직후부터 아래 순서대로 요청했어요. (tasks는 메모리에 있어서 앞 요청이 뒤 요청에 영향을 줘요)
+
+## 조회 GET
+
+>>> GET /tasks/1
+<<< 200 OK
+{
+  "id": 1,
+  "title": "FastAPI 문서열기",
+  "description": "/docs에서 endpoint 확인",
+  "priority": "high",
+  "completed": false
+}
+
+>>> GET /tasks/2
+<<< 200 OK
+{
+  "id": 2,
+  "title": "Path와 Query복습",
+  "description": null,
+  "priority": "normal",
+  "completed": true
+}
+
+>>> GET /tasks/3
+<<< 404 Not Found
+{
+  "detail": "해당 task를 찾을 수 없습니다"
+}
+
+
+## PUT: 전체 교체
+
+>>> PUT /tasks/2
+>>> body: {"title": "Path와 Query 복습하기", "priority": "high", "completed": false}
+<<< 200 OK
+{
+  "id": 2,
+  "title": "Path와 Query 복습하기",
+  "description": null,
+  "priority": "high",
+  "completed": false
+}
+
+# (description을 안 보냈더니 기본값 None으로 바뀜. 원래도 None이었음)
+
+>>> PUT /tasks/1
+>>> body: {"completed": true}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "missing",
+      "loc": [
+        "body",
+        "title"
+      ],
+      "msg": "Field required",
+      "input": {
+        "completed": true
+      }
+    },
+    {
+      "type": "missing",
+      "loc": [
+        "body",
+        "priority"
+      ],
+      "msg": "Field required",
+      "input": {
+        "completed": true
+      }
+    }
+  ]
+}
+
+# (PUT은 전체를 보내야 함. 하나만 보내면 422)
+
+>>> PUT /tasks/9
+>>> body: {"title": "새 일", "priority": "low", "completed": false}
+<<< 404 Not Found
+{
+  "detail": "해당 task를 찾을 수 없습니다"
+}
+
+# (PUT으로 새로 만들 수는 없음. find_task가 먼저 404)
+
+
+## PATCH: 보낸 필드만 수정
+
+>>> PATCH /tasks/1
+>>> body: {"completed": true}
+<<< 200 OK
+{
+  "id": 1,
+  "title": "FastAPI 문서열기",
+  "description": "/docs에서 endpoint 확인",
+  "priority": "high",
+  "completed": true
+}
+
+>>> GET /tasks/1
+<<< 200 OK
+{
+  "id": 1,
+  "title": "FastAPI 문서열기",
+  "description": "/docs에서 endpoint 확인",
+  "priority": "high",
+  "completed": true
+}
+
+# (다시 조회해도 completed=True. 서버 메모리의 tasks가 바뀌었음)
+
+>>> PATCH /tasks/1
+>>> body: {"description": null}
+<<< 200 OK
+{
+  "id": 1,
+  "title": "FastAPI 문서열기",
+  "description": null,
+  "priority": "high",
+  "completed": true
+}
+
+# (description은 null 허용 필드라 null을 보내면 '비우기'가 됨)
+
+>>> PATCH /tasks/1
+>>> body: {"title": null}
+<<< 422 Unprocessable Entity
+{
+  "detail": "title에는 null을 보낼 수 없습니다."
+}
+
+# (title은 null 금지. 코드가 직접 HTTPException(422)을 던짐. detail이 문자열 하나)
+
+
+## 추가 실험: PATCH 경계
+
+>>> PATCH /tasks/1
+>>> body: {}
+<<< 200 OK
+{
+  "id": 1,
+  "title": "FastAPI 문서열기",
+  "description": null,
+  "priority": "high",
+  "completed": true
+}
+
+# (빈 본문 {} → 아무것도 안 바뀌고 현재 값 그대로)
+
+>>> PATCH /tasks/1
+>>> body: {"priority": "urgent"}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "literal_error",
+      "loc": [
+        "body",
+        "priority"
+      ],
+      "msg": "Input should be 'low', 'normal' or 'high'",
+      "input": "urgent",
+      "ctx": {
+        "expected": "'low', 'normal' or 'high'"
+      }
+    }
+  ]
+}
+
+>>> PATCH /tasks/1
+>>> body: {"title": ""}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "string_too_short",
+      "loc": [
+        "body",
+        "title"
+      ],
+      "msg": "String should have at least 1 character",
+      "input": "",
+      "ctx": {
+        "min_length": 1
+      }
+    }
+  ]
+}
+
+>>> PATCH /tasks/1
+>>> body: {"completed": "yes"}
+<<< 200 OK
+{
+  "id": 1,
+  "title": "FastAPI 문서열기",
+  "description": null,
+  "priority": "high",
+  "completed": true
+}
+
+# ("yes" 문자열이 True로 바뀌어 통과)
+
+>>> PATCH /tasks/1
+>>> body: {"id": 99, "title": "아이디 바꾸기?"}
+<<< 200 OK
+{
+  "id": 1,
+  "title": "아이디 바꾸기?",
+  "description": null,
+  "priority": "high",
+  "completed": true
+}
+
+# (본문에 id를 넣어도 TaskUpdate에 id 필드가 없어서 무시. id는 1 그대로)
+
+>>> PUT /tasks/1
+>>> body: {"id": 99, "title": "PUT으로 아이디 바꾸기?", "priority": "low", "completed": false}
+<<< 200 OK
+{
+  "id": 1,
+  "title": "PUT으로 아이디 바꾸기?",
+  "description": null,
+  "priority": "low",
+  "completed": false
+}
+
+
+## 추가 실험: 만들기(POST)와 지우기(DELETE)는?
+
+>>> POST /tasks
+>>> body: {"title": "새 일", "priority": "low", "completed": false}
+<<< 404 Not Found
+{
+  "detail": "Not Found"
+}
+
+>>> DELETE /tasks/1
+<<< 405 Method Not Allowed
+{
+  "detail": "Method Not Allowed"
+}
+
+>>> GET /tasks
+<<< 404 Not Found
+{
+  "detail": "Not Found"
+}
+
+
+## 추가 실험: 서버를 껐다 켜면?
+
+# (서버 프로세스를 종료하고 같은 포트로 다시 실행)
+>>> GET /tasks/1
+<<< 200 OK
+{
+  "id": 1,
+  "title": "FastAPI 문서열기",
+  "description": "/docs에서 endpoint 확인",
+  "priority": "high",
+  "completed": false
+}
+
+# (앞에서 PUT/PATCH로 바꾼 내용이 모두 사라지고 처음 값으로 돌아옴. tasks는 파이썬 변수(메모리)일 뿐 저장소가 아님)

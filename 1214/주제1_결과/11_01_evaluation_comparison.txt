@@ -1,0 +1,49 @@
+# 01_Evaluation_Comparison.ipynb: nbconvert가 없어서 코드 셀을 한 프로세스에서 순서대로 exec 했어요. 노트북 파일은 수정하지 않았어요.
+
+===== 코드 셀 1 (노트북 cell index 2) =====
+from langsmith import tracing_context
+from workflow_components import EVALUATION_CASES, run_workflow, workflow_evaluator
+----- 출력 -----
+(출력 없음)
+===== 코드 셀 2 (노트북 cell index 4) =====
+case = EVALUATION_CASES[0]
+inputs = case["inputs"]
+
+reference_outputs = case["outputs"]
+print("입력", inputs)
+print("기대", reference_outputs)
+----- 출력 -----
+입력 {'goal': '비 오는 날 아이와 갈 송파 하루 일정을 만들어줘.', 'weather': 'rain', 'people': 3, 'budget': 200000, 'children': True}
+기대 {'expected_pass': True}
+
+===== 코드 셀 3 (노트북 cell index 6) =====
+with tracing_context(enabled=False):
+    baseline_output = run_workflow(inputs, version="baseline")
+    fixed_output = run_workflow(inputs, version="fixed")
+----- 출력 -----
+(출력 없음)
+===== 코드 셀 4 (노트북 cell index 8) =====
+for version, output in [("baseline", baseline_output),("fixed", fixed_output)]:
+    print(version, "선택 장소", output["draft"]["selected_place"])
+    print("검증", output["validation"])
+----- 출력 -----
+baseline 선택 장소 None
+검증 {'passed': False, 'failed_conditions': ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.']}
+fixed 선택 장소 서울책보고
+검증 {'passed': True, 'failed_conditions': []}
+
+===== 코드 셀 5 (노트북 cell index 11) =====
+baseline_score = workflow_evaluator(baseline_output, reference_outputs)
+fixed_score = workflow_evaluator(fixed_output, reference_outputs)
+print("수정 전", baseline_score["score"])
+print("수정 후", fixed_score["score"])
+----- 출력 -----
+수정 전 0
+수정 후 1
+
+===== 코드 셀 6 (노트북 cell index 13) =====
+(빈 셀: 실행할 코드가 없음)
+===== 코드 셀 7 (노트북 cell index 15) =====
+(빈 셀: 실행할 코드가 없음)
+===== 코드 셀 8 (노트북 cell index 17) =====
+(빈 셀: 실행할 코드가 없음)

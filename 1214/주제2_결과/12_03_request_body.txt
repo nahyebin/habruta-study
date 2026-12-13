@@ -1,0 +1,314 @@
+# 03_request_body/main.py 실행 결과
+# 서버 실행: python -m uvicorn main:app --port 8103  (해당 폴더에서)
+# 요청 도구: httpx (curl과 같은 HTTP 요청)
+
+
+## 정상 요청: PUT /items/{item_id} + JSON 본문
+
+>>> PUT /items/1
+>>> body: {"name": "키보드", "description": "무선", "price": 35000, "tax": 3500}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "키보드",
+    "description": "무선",
+    "price": 35000.0,
+    "tax": 3500.0
+  },
+  "notify": false
+}
+
+>>> PUT /items/1?notify=true
+>>> body: {"name": "마우스", "price": 12000.5}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "마우스",
+    "description": null,
+    "price": 12000.5,
+    "tax": null
+  },
+  "notify": true
+}
+
+
+## 추가 실험: 본문 검사 (422)
+
+>>> PUT /items/1
+>>> body: {"name": "마우스"}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "missing",
+      "loc": [
+        "body",
+        "price"
+      ],
+      "msg": "Field required",
+      "input": {
+        "name": "마우스"
+      }
+    }
+  ]
+}
+
+>>> PUT /items/1
+>>> body: {"name": "", "price": 0}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "string_too_short",
+      "loc": [
+        "body",
+        "name"
+      ],
+      "msg": "String should have at least 1 character",
+      "input": "",
+      "ctx": {
+        "min_length": 1
+      }
+    },
+    {
+      "type": "greater_than",
+      "loc": [
+        "body",
+        "price"
+      ],
+      "msg": "Input should be greater than 0",
+      "input": 0,
+      "ctx": {
+        "gt": 0.0
+      }
+    }
+  ]
+}
+
+>>> PUT /items/1
+>>> body: {"name": "마우스", "price": "만원"}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "float_parsing",
+      "loc": [
+        "body",
+        "price"
+      ],
+      "msg": "Input should be a valid number, unable to parse string as a number",
+      "input": "만원"
+    }
+  ]
+}
+
+>>> PUT /items/1
+>>> body: {"name": "마우스", "price": "12000"}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "마우스",
+    "description": null,
+    "price": 12000.0,
+    "tax": null
+  },
+  "notify": false
+}
+
+# (문자열 "12000"은 숫자로 바꿀 수 있어서 12000.0으로 통과)
+
+>>> PUT /items/1
+>>> body: {"name": "마우스", "price": 1000, "tax": -1}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "greater_than_equal",
+      "loc": [
+        "body",
+        "tax"
+      ],
+      "msg": "Input should be greater than or equal to 0",
+      "input": -1,
+      "ctx": {
+        "ge": 0.0
+      }
+    }
+  ]
+}
+
+>>> PUT /items/1
+>>> body: {"name": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가", "price": 1000}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "string_too_long",
+      "loc": [
+        "body",
+        "name"
+      ],
+      "msg": "String should have at most 50 characters",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+      "ctx": {
+        "max_length": 50
+      }
+    }
+  ]
+}
+
+>>> PUT /items/1
+>>> body: {"name": "마우스", "price": 1000, "color": "black"}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "마우스",
+    "description": null,
+    "price": 1000.0,
+    "tax": null
+  },
+  "notify": false
+}
+
+# (모델에 없는 color 필드는 오류 없이 버려짐)
+
+>>> PUT /items/1
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "missing",
+      "loc": [
+        "body"
+      ],
+      "msg": "Field required",
+      "input": null
+    }
+  ]
+}
+
+>>> PUT /items/1
+>>> body(raw): name=마우스&price=1000  (Content-Type: application/x-www-form-urlencoded)
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "model_attributes_type",
+      "loc": [
+        "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from",
+      "input": "name=마우스&price=1000"
+    }
+  ]
+}
+
+
+## 추가 실험: notify(bool 쿼리)에 여러 값
+
+>>> PUT /items/1?notify=true
+>>> body: {"name": "a", "price": 1}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "a",
+    "description": null,
+    "price": 1.0,
+    "tax": null
+  },
+  "notify": true
+}
+
+>>> PUT /items/1?notify=1
+>>> body: {"name": "a", "price": 1}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "a",
+    "description": null,
+    "price": 1.0,
+    "tax": null
+  },
+  "notify": true
+}
+
+>>> PUT /items/1?notify=yes
+>>> body: {"name": "a", "price": 1}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "a",
+    "description": null,
+    "price": 1.0,
+    "tax": null
+  },
+  "notify": true
+}
+
+>>> PUT /items/1?notify=on
+>>> body: {"name": "a", "price": 1}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "a",
+    "description": null,
+    "price": 1.0,
+    "tax": null
+  },
+  "notify": true
+}
+
+>>> PUT /items/1?notify=false
+>>> body: {"name": "a", "price": 1}
+<<< 200 OK
+{
+  "item_id": 1,
+  "item": {
+    "name": "a",
+    "description": null,
+    "price": 1.0,
+    "tax": null
+  },
+  "notify": false
+}
+
+>>> PUT /items/1?notify=abc
+>>> body: {"name": "a", "price": 1}
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "bool_parsing",
+      "loc": [
+        "query",
+        "notify"
+      ],
+      "msg": "Input should be a valid boolean, unable to interpret input",
+      "input": "abc"
+    }
+  ]
+}
+
+
+## 추가 실험: 메서드가 다르면
+
+>>> GET /items/1
+<<< 405 Method Not Allowed
+{
+  "detail": "Method Not Allowed"
+}
+
+>>> POST /items/1
+>>> body: {"name": "키보드", "description": "무선", "price": 35000, "tax": 3500}
+<<< 405 Method Not Allowed
+{
+  "detail": "Method Not Allowed"
+}

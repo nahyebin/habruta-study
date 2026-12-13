@@ -1,0 +1,91 @@
+# LangSmith 서버에 실제로 기록된 내용을 읽기 전용으로 조회한 결과 (조회 스크립트: list_runs / read_run / list_examples / list_feedback).
+# 02~04b를 --run으로 실행한 직후 30분 안의 루트 Trace 5개, Dataset 3개 사례, 실험 4개(기존 2개 + 이번에 만든 2개)의 사례별 점수예요.
+# 별칭과 서버 id는 <별칭>, <id>로 가렸어요.
+
+[Trace 프로젝트] 최근 루트 실행 5개
+- plan_trip [chain] status=success
+    inputs={'weather': '비'}
+    tags=[] metadata.workflow_version=None
+    outputs={'output': '오늘은 서울책보고에 가보세요.'}
+  - search_destination [chain] status=success
+      outputs={'output': '서울책보고'}
+
+- d-travel-workflow [chain] status=success
+    inputs={'inputs': {'budget': 200000, 'children': True, 'goal': '비 오는 날 아이와 갈 송파 하루 일정을 만들어줘.', 'people': 3, 'weather': 'rain'}, 'version': 'baselin
+    tags=[] metadata.workflow_version=None
+    outputs={'draft': {'child_friendly': False, 'estimated_cost': 0, 'indoor': False, 'selected_place': None, 'summary': '
+  - task-budget [tool] status=success
+      outputs={'output': []}
+  - task-compose [tool] status=success
+      outputs={'child_friendly': False, 'estimated_cost': 0, 'indoor': False, 'summary': '현재 조건과 예산을 모두 만족하는 장소를 선택하지 못했습니다.
+  - validator [chain] status=success
+      outputs={'failed_conditions': ['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 
+
+- d-travel-workflow [chain] status=error ERROR=ValueError: 실행 결과에 Draft가 없습니다. compose Task를 확인하세요.
+    inputs={'inputs': {'budget': 200000, 'children': True, 'goal': '비 오는 날 아이와 갈 송파 하루 일정을 만들어줘.', 'people': 3, 'weather': 'rain'}, 'version': 'runtime
+    tags=[] metadata.workflow_version=None
+    outputs={'output': None}
+  - task-destination [tool] status=success
+      outputs={'output': [{'admission_per_person': 35000, 'child_friendly': True, 'indoor': True, 'name': '롯데월드 아쿠아리움'}, {'a
+  - task-budget [tool] status=success
+      outputs={'output': [{'admission': 105000, 'meal': 60000, 'place': '롯데월드 아쿠아리움', 'total': 180000, 'transport': 15000, '
+
+- d-travel-workflow [chain] status=success
+    inputs={'inputs': {'budget': 200000, 'children': True, 'goal': '비 오는 날 아이와 갈 송파 하루 일정을 만들어줘.', 'people': 3, 'weather': 'rain'}, 'version': 'fixed'}
+    tags=[] metadata.workflow_version=None
+    outputs={'draft': {'child_friendly': True, 'estimated_cost': 75000, 'indoor': True, 'selected_place': '서울책보고', 'summar
+  - task-destination [tool] status=success
+      outputs={'output': [{'admission_per_person': 35000, 'child_friendly': True, 'indoor': True, 'name': '롯데월드 아쿠아리움'}, {'a
+  - task-budget [tool] status=success
+      outputs={'output': [{'admission': 105000, 'meal': 60000, 'place': '롯데월드 아쿠아리움', 'total': 180000, 'transport': 15000, '
+  - task-compose [tool] status=success
+      outputs={'child_friendly': True, 'estimated_cost': 75000, 'indoor': True, 'selected_place': '서울책보고', 'summary': '선택 장소
+  - validator [chain] status=success
+      outputs={'failed_conditions': [], 'passed': True}
+
+- lesson-budget-graph [chain] status=success
+    inputs={'budget': 200000, 'people': 3}
+    tags=[] metadata.workflow_version=None
+    outputs={'budget': 200000, 'estimated_cost': 75000, 'passed': True, 'people': 3}
+  - executor [chain] status=success
+      outputs={'estimated_cost': 75000}
+  - validator [chain] status=success
+      outputs={'passed': True}
+
+[Dataset] workflow-v1-<alias>
+  inputs: {'goal': '맑은 날 2명이 갈 송파 하루 일정을 만들어줘.', 'budget': 100000, 'people': 2, 'weather': 'clear', 'children': False} | outputs: {'expected_pass': True}
+  inputs: {'goal': '비 오는 날 아이와 갈 송파 하루 일정을 만들어줘.', 'budget': 200000, 'people': 3, 'weather': 'rain', 'children': True} | outputs: {'expected_pass': True}
+  inputs: {'goal': '비 오는 날 3명이 5만원으로 갈 일정을 만들어줘.', 'budget': 50000, 'people': 3, 'weather': 'rain', 'children': True} | outputs: {'expected_pass': False, 'expected_failure_keyword': '예산 50,000원을 초과'}
+
+[Experiment] workflow-baseline-01668738: 사례 3개
+  clear/2명/100000 -> [('workflow_requirement_match', 0)]
+      comment: expected_pass=True, actual_pass=False, selected_place=None, failures=['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  rain/3명/200000 -> [('workflow_requirement_match', 0)]
+      comment: expected_pass=True, actual_pass=False, selected_place=None, failures=['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.']
+  rain/3명/50000 -> [('workflow_requirement_match', 0)]
+      comment: expected_pass=False, actual_pass=False, selected_place=None, failures=['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.']
+[Experiment] workflow-baseline-3ef59849: 사례 3개
+  clear/2명/100000 -> [('workflow_requirement_match', 0)]
+      comment: expected_pass=True, actual_pass=False, selected_place=None, failures=['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.']
+  rain/3명/200000 -> [('workflow_requirement_match', 0)]
+      comment: expected_pass=True, actual_pass=False, selected_place=None, failures=['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.']
+  rain/3명/50000 -> [('workflow_requirement_match', 0)]
+      comment: expected_pass=False, actual_pass=False, selected_place=None, failures=['budget Task의 실행 결과가 없습니다.', '조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.']
+[Experiment] workflow-fixed-a745a9f1: 사례 3개
+  clear/2명/100000 -> [('workflow_requirement_match', 1.0)]
+      comment: expected_pass=True, actual_pass=True, selected_place=서울책보고, failures=[]
+  rain/3명/200000 -> [('workflow_requirement_match', 1.0)]
+      comment: expected_pass=True, actual_pass=True, selected_place=서울책보고, failures=[]
+  rain/3명/50000 -> [('workflow_requirement_match', 1.0)]
+      comment: expected_pass=False, actual_pass=False, selected_place=None, failures=['조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.', '최저 예상 비용 75,000원이 예산 50,000원을 초과합니다.']
+[Experiment] workflow-fixed-c924b3c4: 사례 3개
+  clear/2명/100000 -> [('workflow_requirement_match', 1.0)]
+      comment: expected_pass=True, actual_pass=True, selected_place=서울책보고, failures=[]
+  rain/3명/200000 -> [('workflow_requirement_match', 1.0)]
+      comment: expected_pass=True, actual_pass=True, selected_place=서울책보고, failures=[]
+  rain/3명/50000 -> [('workflow_requirement_match', 1.0)]
+      comment: expected_pass=False, actual_pass=False, selected_place=None, failures=['조건을 만족하는 장소가 선택되지 않았습니다.', '비 오는 날에는 실내 장소가 필요합니다.', '아이 동반 가능 장소가 필요합니다.', '최저 예상 비용 75,000원이 예산 50,000원을 초과합니다.']
+
+[추가 조회] 같은 프로젝트의 task-budget Run 입력 (최근 3개, 앞부분만)
+  baseline:  {'places': [], 'request': {'budget': 200000, 'children': True, 'people': 3, 'weather': 'rain'}}
+  fixed / runtime_error: {'places': [{'name': '롯데월드 아쿠아리움', ...}, {...서울스카이}, {...서울책보고}], ...}

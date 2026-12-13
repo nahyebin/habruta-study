@@ -1,0 +1,11 @@
+$ python 04a_debug_and_fix.py
+Draft: {'selected_place': '서울책보고', 'indoor': True, 'child_friendly': True, 'estimated_cost': 75000, 'summary': '선택 장소는 서울책보고입니다. 3명 예상 비용은 75,000원입니다.'}
+Validation: {'passed': True, 'failed_conditions': []}
+[exit code] 0
+
+$ python 04a_debug_and_fix.py --run
+Trace 전송 대기를 마쳤습니다. 수신 여부는 LangSmith 화면에서 확인하세요.
+Draft: {'selected_place': '서울책보고', 'indoor': True, 'child_friendly': True, 'estimated_cost': 75000, 'summary': '선택 장소는 서울책보고입니다. 3명 예상 비용은 75,000원입니다.'}
+Validation: {'passed': True, 'failed_conditions': []}
+[exit code] 0
+

@@ -1,0 +1,265 @@
+# 02_request_parameters/main.py 실행 결과
+# 서버 실행: python -m uvicorn main:app --port 8102  (해당 폴더에서)
+# 요청 도구: httpx (curl과 같은 HTTP 요청)
+
+
+## 경로 매개변수 (Path parameter): /items/{item_id}
+
+>>> GET /items/3
+<<< 200 OK
+{
+  "item_id": 3
+}
+
+>>> GET /items/99
+<<< 200 OK
+{
+  "item_id": 99
+}
+
+# (ITEMS에 id 99는 없지만 200. 이 함수는 목록에서 찾지 않고 받은 숫자를 그대로 돌려줌)
+
+>>> GET /items/0
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "greater_than_equal",
+      "loc": [
+        "path",
+        "item_id"
+      ],
+      "msg": "Input should be greater than or equal to 1",
+      "input": "0",
+      "ctx": {
+        "ge": 1
+      }
+    }
+  ]
+}
+
+>>> GET /items/abc
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "int_parsing",
+      "loc": [
+        "path",
+        "item_id"
+      ],
+      "msg": "Input should be a valid integer, unable to parse string as an integer",
+      "input": "abc"
+    }
+  ]
+}
+
+>>> GET /items/1.5
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "int_parsing",
+      "loc": [
+        "path",
+        "item_id"
+      ],
+      "msg": "Input should be a valid integer, unable to parse string as an integer",
+      "input": "1.5"
+    }
+  ]
+}
+
+>>> GET /items/-1
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "greater_than_equal",
+      "loc": [
+        "path",
+        "item_id"
+      ],
+      "msg": "Input should be greater than or equal to 1",
+      "input": "-1",
+      "ctx": {
+        "ge": 1
+      }
+    }
+  ]
+}
+
+
+## 쿼리 매개변수 (Query parameter): /items?skip=&limit=&category=
+
+>>> GET /items
+<<< 200 OK
+[
+  {
+    "id": 1,
+    "name": "FastAPI 기초",
+    "category": "python"
+  },
+  {
+    "id": 2,
+    "name": "REST API",
+    "category": "web"
+  },
+  {
+    "id": 3,
+    "name": "Spring 연동",
+    "category": "java"
+  }
+]
+
+>>> GET /items?category=python
+<<< 200 OK
+[
+  {
+    "id": 1,
+    "name": "FastAPI 기초",
+    "category": "python"
+  },
+  {
+    "id": 4,
+    "name": "파일 API",
+    "category": "python"
+  }
+]
+
+>>> GET /items?skip=2&limit=2
+<<< 200 OK
+[
+  {
+    "id": 3,
+    "name": "Spring 연동",
+    "category": "java"
+  },
+  {
+    "id": 4,
+    "name": "파일 API",
+    "category": "python"
+  }
+]
+
+>>> GET /items?skip=1&limit=10&category=python
+<<< 200 OK
+[
+  {
+    "id": 4,
+    "name": "파일 API",
+    "category": "python"
+  }
+]
+
+
+## 추가 실험: 쿼리 값 경계와 이상한 값
+
+>>> GET /items?limit=11
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "less_than_equal",
+      "loc": [
+        "query",
+        "limit"
+      ],
+      "msg": "Input should be less than or equal to 10",
+      "input": "11",
+      "ctx": {
+        "le": 10
+      }
+    }
+  ]
+}
+
+>>> GET /items?limit=0&skip=-1
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "greater_than_equal",
+      "loc": [
+        "query",
+        "skip"
+      ],
+      "msg": "Input should be greater than or equal to 0",
+      "input": "-1",
+      "ctx": {
+        "ge": 0
+      }
+    },
+    {
+      "type": "greater_than_equal",
+      "loc": [
+        "query",
+        "limit"
+      ],
+      "msg": "Input should be greater than or equal to 1",
+      "input": "0",
+      "ctx": {
+        "ge": 1
+      }
+    }
+  ]
+}
+
+>>> GET /items?category=PYTHON
+<<< 200 OK
+[]
+
+>>> GET /items?skip=10
+<<< 200 OK
+[]
+
+>>> GET /items?foo=bar
+<<< 200 OK
+[
+  {
+    "id": 1,
+    "name": "FastAPI 기초",
+    "category": "python"
+  },
+  {
+    "id": 2,
+    "name": "REST API",
+    "category": "web"
+  },
+  {
+    "id": 3,
+    "name": "Spring 연동",
+    "category": "java"
+  }
+]
+
+# (정의하지 않은 쿼리 foo는 오류 없이 무시됨)
+
+>>> GET /items?limit=two
+<<< 422 Unprocessable Entity
+{
+  "detail": [
+    {
+      "type": "int_parsing",
+      "loc": [
+        "query",
+        "limit"
+      ],
+      "msg": "Input should be a valid integer, unable to parse string as an integer",
+      "input": "two"
+    }
+  ]
+}
+
+>>> GET /items?category=
+<<< 200 OK
+[]
+
+# (category= 처럼 빈 값을 보내면 None이 아니라 빈 문자열 ''로 받아서 아무것도 안 걸림)
+
+>>> GET /items/
+<<< 307 Temporary Redirect
+<<< location: http://127.0.0.1:8102/items
+
+
+# (끝에 / 를 붙이면 307 Temporary Redirect로 /items 로 안내. httpx는 자동으로 따라가지 않음)

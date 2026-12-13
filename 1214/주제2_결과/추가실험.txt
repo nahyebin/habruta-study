@@ -1,0 +1,66 @@
+# 추가 실험 (수업 파일은 import만 하고 수정하지 않았어요)
+# E1~E7: FastAPI TestClient(서버 없이 앱을 직접 호출) + 파이썬 실행 / E8: uvicorn 서버 + curl
+
+## E1. response_model인데 돌려줄 데이터에 필수 필드가 없으면? (04_response_error)
+>>> (메모리에서만) users[3] = {'id': 3, 'username': 'student'}  # display_name 없음
+>>> GET /users/3
+<<< 500 Internal Server Error
+(클라이언트는 이유를 모르고 'Internal Server Error'만 받음. 서버를 예외를 그대로 올리게 해서 다시 호출:)
+서버 쪽 예외: ResponseValidationError
+  1 validation error:
+    {'type': 'missing', 'loc': ('response', 'display_name'), 'msg': 'Field required', 'input': {'id': 3, 'username': 'student'}}
+
+
+## E2. model_dump() vs model_dump(exclude_unset=True) (05_rest_crud의 TaskUpdate)
+>>> TaskUpdate(completed=True)
+model_dump()                 = {'title': None, 'description': None, 'priority': None, 'completed': True}
+model_dump(exclude_unset=True)= {'completed': True}
+>>> TaskUpdate.model_validate({'description': None})   # null을 '직접' 보냄
+model_dump(exclude_unset=True)= {'description': None}
+>>> TaskUpdate.model_validate({'title': None})   # Pydantic은 통과시킴 (str | None 이니까)
+model_dump(exclude_unset=True)= {'title': None}  → 그래서 코드가 직접 422를 던져야 함
+
+## E3. model_copy(update=...)는 값을 검사하지 않는다
+>>> tasks[1].model_copy(update={'priority': 'urgent', 'completed': '아무거나'})
+결과: TaskResponse(id=1, title='FastAPI 문서열기', description='/docs에서 endpoint 확인', priority='urgent', completed='아무거나')
+다시 검사하면: ValidationError / Input should be 'low', 'normal' or 'high' | Input should be a valid boolean, unable to interpret input
+→ 05의 PATCH가 안전한 건 update에 넣는 값이 이미 TaskUpdate로 검사를 통과했기 때문
+
+## E4. 같은 422인데 detail 모양이 다르다 (05_rest_crud)
+>>> PATCH /tasks/1 {'title': None}   (코드가 직접 던진 HTTPException)
+<<< 422 {"detail": "title에는 null을 보낼 수 없습니다."}
+>>> PATCH /tasks/1 {'title': 123}    (Pydantic 자동 검사)
+<<< 422 {"detail": [{"type": "string_type", "loc": ["body", "title"], "msg": "Input should be a valid string", "input": 123}]}
+>>> PATCH /tasks/1 {'title': None, 'priority': None}   (둘 다 잘못)
+<<< 422 {"detail": "title에는 null을 보낼 수 없습니다."}
+→ 직접 던진 422는 첫 번째로 걸린 필드 하나만, 문자열로 알려줌
+
+## E5. openapi.json에 적힌 응답 코드 (05_rest_crud)
+  GET    /tasks/{task_id} responses=['200', '422']
+  PUT    /tasks/{task_id} responses=['200', '422']
+  PATCH  /tasks/{task_id} responses=['200', '422']
+→ 404는 설명서에 안 나옴. 코드 안에서 raise하는 HTTPException은 FastAPI가 미리 알 수 없어서
+
+## E6. 01_fastapi_start/main.py에서 import한 Query는 쓰이나?
+'Query' 등장 횟수: 1 (import 줄 1번뿐 → 쓰이지 않는 import)
+
+## E7. 서버 없이 TestClient로 호출해도 결과가 같다 (02_request_parameters)
+>>> GET /items?category=python
+<<< 200 [{"id": 1, "name": "FastAPI 기초", "category": "python"}, {"id": 4, "name": "파일 API", "category": "python"}]
+>>> GET /items/0
+<<< 422 {"detail": [{"type": "greater_than_equal", "loc": ["path", "item_id"], "msg": "Input should be greater than or equal to 1", "input": "0", "ctx": {"ge": 1}}]}
+
+## E8. curl로 호출하기 (05_rest_crud, Git Bash에서 실행)
+$ curl -s http://127.0.0.1:8115/tasks/2
+{"id":2,"title":"Path와 Query복습","description":null,"priority":"normal","completed":true}
+$ curl -s -X PATCH http://127.0.0.1:8115/tasks/2 -H "Content-Type: application/json" -d '{"completed": false}'
+{"id":2,"title":"Path와 Query복습","description":null,"priority":"normal","completed":false}
+$ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8115/tasks/7
+404
+$ curl -s -i -X PATCH http://127.0.0.1:8115/tasks/2 -d '{"completed": false}'     # Content-Type 헤더를 빼먹으면?
+HTTP/1.1 422 Unprocessable Entity
+content-length: 169
+content-type: application/json
+
+{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","input":"{\"completed\": false}"}]}
+
